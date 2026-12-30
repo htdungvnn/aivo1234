@@ -1,159 +1,213 @@
-# Turborepo starter
+# AIVO
 
-This Turborepo starter is maintained by the Turborepo core team.
+AI-Powered Fitness & Nutrition Platform
 
-## Using this example
+AIVO helps users improve their fitness and nutrition
+through personalized planning, food analysis,
+health tracking and AI-assisted exercise coaching.
 
-Run the following command:
+## Core Features
 
-```sh
-npx create-turbo@latest
-```
+### AI Meal Analysis
 
-## What's inside?
+- Analyze meals from photos.
+- Estimate calories and macronutrients.
+- Review and correct AI results.
+- Track daily nutrition.
+- Maintain meal history.
 
-This Turborepo includes the following packages/apps:
+### Meal Planning
 
-### Apps and Packages
+- Personalized meal recommendations.
+- Nutrition goals.
+- Dietary preferences.
+- Allergy-aware recommendations.
+- Daily meal planning.
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@aivo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@aivo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@aivo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+### AI Fitness Coach
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+- Personalized workout guidance.
+- Camera-based pose analysis.
+- Exercise repetition tracking.
+- Form feedback.
+- Adaptive workout recommendations.
 
-### Utilities
+### Daily Plan
 
-This Turborepo has some additional tools already setup for you:
+- Daily workout schedule.
+- Meal planning.
+- Health goals.
+- Progress tracking.
+- Personalized recommendations.
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+### Health Dashboard
 
-### Build
+- Weight tracking.
+- BMI.
+- Body composition.
+- Health trends.
+- Goal progress.
+- AI health insights.
 
-To build all apps and packages, run the following command:
+### Settings
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+- Account profile.
+- Health profile.
+- Subscription.
+- Application preferences.
+- Privacy and security.
 
-```sh
-cd my-turborepo
-turbo build
-```
+## Technology Stack
 
-Without global `turbo`, use your package manager:
+| Layer             | Technology          |
+| ----------------- | ------------------- |
+| Monorepo          | Turborepo           |
+| Package Manager   | pnpm                |
+| Language          | TypeScript          |
+| Mobile            | Expo + React Native |
+| Mobile Navigation | Expo Router         |
+| Web               | React               |
+| Backend           | Hono                |
+| Runtime           | Cloudflare Workers  |
+| Database          | Cloudflare D1       |
+| Object Storage    | Cloudflare R2       |
+| Authentication    | Better Auth         |
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
-```
+## Project Structure
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+    aivo/
+    ├── apps/
+    │   ├── api/
+    │   ├── web/
+    │   └── mobile/
+    │
+    ├── packages/
+    │   └── ...
+    │
+    ├── docs/
+    │   └── features/
+    │
+    ├── AGENTS.md
+    ├── README.md
+    ├── package.json
+    ├── pnpm-workspace.yaml
+    └── turbo.json
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+The packages directory contains shared workspace packages.
+Refer to the repository for the current package names.
 
-```sh
-turbo build --filter=docs
-```
+## Getting Started
 
-Without global `turbo`:
+### Requirements
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+- Node.js compatible with the repository
+- pnpm
+- Git
+- Cloudflare account
+- Xcode for iOS development
+- Android Studio for Android development
 
-### Develop
+### Install Dependencies
 
-To develop all apps and packages, run the following command:
+    pnpm install
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+### Development
 
-```sh
-cd my-turborepo
-turbo dev
-```
+Inspect available workspace scripts:
 
-Without global `turbo`, use your package manager:
+    pnpm run
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
+Run the API:
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+    pnpm --filter api dev
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Run the Web application:
 
-```sh
-turbo dev --filter=web
-```
+    pnpm --filter web dev
 
-Without global `turbo`:
+Run the Mobile application:
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+    pnpm --filter mobile dev
 
-### Remote Caching
+Commands depend on the scripts defined in each workspace.
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+## Environment Configuration
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+Environment variables must be configured according
+to the requirements of each application.
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+Never commit:
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+- API keys
+- Authentication secrets
+- Production credentials
+- Private service tokens
 
-```sh
-cd my-turborepo
-turbo login
-```
+Use environment-specific configuration.
 
-Without global `turbo`, use your package manager:
+## Development Workflow
 
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
+AIVO uses feature-based GitHub Flow.
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+### Branching
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+Create a feature branch:
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+    git switch -c feature/<feature-name>
 
-```sh
-turbo link
-```
+### Implementation
 
-Without global `turbo`:
+1. Read the feature specification.
+2. Follow AGENTS.md.
+3. Implement the feature.
+4. Add relevant tests.
+5. Run verification.
+6. Review the changes.
+7. Commit the implementation.
+8. Open a pull request.
 
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
+### Verification
 
-## Useful Links
+Run the checks supported by the repository:
 
-Learn more about the power of Turborepo:
+    pnpm typecheck
+    pnpm lint
+    pnpm test
+    pnpm build
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Do not bypass required CI checks.
+
+## Feature Documentation
+
+Feature specifications are stored in:
+
+    docs/features/
+
+Examples:
+
+    docs/features/
+    ├── health-dashboard-mobile-design.md
+    ├── meal-plan-mobile-design.md
+    └── settings-mobile-design.md
+
+The exact inventory depends on the documents
+currently committed to the repository.
+
+Each specification should describe:
+
+- Feature overview
+- User flows
+- UI behavior
+- Business rules
+- Data models
+- API requirements
+- Error handling
+- Acceptance criteria
+
+## AI-Assisted Development
+
+AIVO supports specification-driven development.
+
+Example request:
+
+    build feature from docs/features/

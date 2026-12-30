@@ -45,14 +45,20 @@ export function createAuthConfig(env: ApiEnv, defaultBaseURL?: string): AuthRunt
 export function createOtpEmailSender(
   email: EmailSendBinding,
   from: string,
+  onError?: (error: unknown) => void,
 ): (data: { email: string; otp: string; type: string }) => Promise<void> {
   return async ({ email: to, otp, type }) => {
-    await email.send({
-      to,
-      from,
-      subject: type === 'sign-in' ? 'Your AIVO sign-in code' : 'Your AIVO verification code',
-      text: `Your AIVO code is ${otp}. It expires in 5 minutes. Do not share it.`,
-    });
+    try {
+      await email.send({
+        to,
+        from,
+        subject: type === 'sign-in' ? 'Your AIVO sign-in code' : 'Your AIVO verification code',
+        text: `Your AIVO code is ${otp}. It expires in 5 minutes. Do not share it.`,
+      });
+    } catch (error) {
+      onError?.(error);
+      throw error;
+    }
   };
 }
 

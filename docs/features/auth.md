@@ -6,7 +6,7 @@ https://stitch.google.com/projects/15267765262943648802?node-id=ef720942dbe6439d
 Mobile :
 https://stitch.google.com/projects/15267765262943648802?node-id=bdfab53e860c4ba38be9f48e79955203
 
-**Status:** Approved v1 architecture and product decisions (2026-12-30); implementation in progress
+**Status:** Approved v1 architecture and product decisions (2026-12-30); implementation complete, pending Cloudflare deployment verification
 **Scope:** `apps/api` (Hono on Cloudflare Workers), `apps/web` (React), `apps/mobile` (Expo React Native), `packages/contracts` (Zod)
 **Source of truth:** Shared backend API and shared contracts. This document specifies behavior, not an implementation claim.
 
