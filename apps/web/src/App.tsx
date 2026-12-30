@@ -1,122 +1,91 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useState } from 'react';
+import type { PublicUser } from '@aivo/contracts';
+import { fetchCurrentUser, signOut } from './lib/auth.ts';
+import { LoginPage } from './pages/login-page.tsx';
 
-function App() {
-  const [count, setCount] = useState(0)
+type SessionState =
+  | { kind: 'loading' }
+  | { kind: 'signed-out' }
+  | { kind: 'signed-in'; user: PublicUser }
+  | { kind: 'error'; message: string };
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+export function App() {
+  const [state, setState] = useState<SessionState>({ kind: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    fetchCurrentUser()
+      .then((user) => {
+        if (!active) return;
+        setState(user ? { kind: 'signed-in', user } : { kind: 'signed-out' });
+      })
+      .catch(() => {
+        if (active) setState({ kind: 'error', message: 'Network unavailable. Please retry.' });
+      });
+    return () => { active = false; };
+  }, []);
+
+  const handleSignedIn = useCallback((user: PublicUser) => {
+    setState({ kind: 'signed-in', user });
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await signOut();
+    } catch {
+      // Clear local state even if revocation fails; server session will expire.
+    }
+    setState({ kind: 'signed-out' });
+  }, []);
+
+  if (state.kind === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#111317] text-[#e2bfb0]" role="status">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (state.kind === 'error') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#111317] text-[#e2e2e6]">
+        <p>{state.message}</p>
         <button
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          onClick={() => {
+            setState({ kind: 'loading' });
+            fetchCurrentUser()
+              .then((user) => setState(user ? { kind: 'signed-in', user } : { kind: 'signed-out' }))
+              .catch(() => setState({ kind: 'error', message: 'Network unavailable. Please retry.' }));
+          }}
+          className="rounded-lg bg-[#ff6b00] px-4 py-2 text-sm font-semibold text-[#572000]"
         >
-          Count is {count}
+          Retry
         </button>
-      </section>
+      </div>
+    );
+  }
 
-      <div className="ticks"></div>
+  if (state.kind === 'signed-out') {
+    return <LoginPage onSignedIn={handleSignedIn} />;
+  }
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#111317] px-6 text-[#e2e2e6]">
+      <div className="w-full max-w-md rounded-xl border border-[#333538] bg-[#1a1c1f] p-8 text-center">
+        <img src="/aivo-logo.svg" alt="AIVO" className="mx-auto mb-6 h-12 w-auto" />
+        <h1 className="font-display text-2xl font-bold">Signed in to AIVO</h1>
+        <p className="mt-2 text-sm text-[#e2bfb0]">{state.user.email}</p>
+        <button
+          type="button"
+          onClick={() => void handleSignOut()}
+          className="mt-6 w-full rounded-lg bg-[#ff6b00] px-4 py-3 text-sm font-semibold text-[#572000] hover:bg-[#ffb693]"
+        >
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;

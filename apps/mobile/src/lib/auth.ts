@@ -1,0 +1,90 @@
+import { createAuthClient } from 'better-auth/react';
+import { emailOTPClient } from 'better-auth/client/plugins';
+import { expoClient } from '@better-auth/expo/client';
+import * as SecureStore from 'expo-secure-store';
+import { currentUserResponseSchema, emailSchema, verifyOtpRequestSchema } from '@aivo/contracts';
+
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';
+const SESSION_TOKEN_KEY = 'aivo_session_token';
+
+export const authClient = createAuthClient({
+  baseURL: `${API_BASE_URL}/api`,
+  plugins: [
+    expoClient({
+      scheme: 'aivo',
+      storagePrefix: 'aivo',
+      storage: SecureStore,
+    }),
+    emailOTPClient(),
+  ],
+});
+
+export type MobileAuthUser = ReturnType<typeof currentUserResponseSchema.parse>['user'];
+
+export async function getStoredSessionToken(): Promise<string | null> {
+  return SecureStore.getItemAsync(SESSION_TOKEN_KEY);
+}
+
+export async function storeSessionToken(token: string): Promise<void> {
+  await SecureStore.setItemAsync(SESSION_TOKEN_KEY, token);
+}
+
+export async function clearSessionToken(): Promise<void> {
+  await SecureStore.deleteItemAsync(SESSION_TOKEN_KEY);
+}
+
+export async function fetchCurrentUser(): Promise<MobileAuthUser | null> {
+  const token = await getStoredSessionToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const cookie = await authClient.getCookie();
+  if (cookie) headers.Cookie = cookie;
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, { headers, cache: 'no-store' });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error('Unable to check session');
+  return currentUserResponseSchema.parse(await response.json()).user;
+}
+
+export async function sendSignInOtp(email: string): Promise<void> {
+  const result = await authClient.emailOtp.sendVerificationOtp({
+    email: emailSchema.parse(email),
+    type: 'sign-in',
+  });
+  if (result.error) throw new Error(result.error.message ?? 'Unable to send verification code');
+}
+
+export async function verifySignInOtp(email: string, otp: string): Promise<MobileAuthUser> {
+  const body = verifyOtpRequestSchema.parse({ email, otp });
+  const response = await fetch(`${API_BASE_URL}/api/v1/auth/otp/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new Error(data?.error?.message ?? 'Invalid or expired code');
+  }
+  const token = response.headers.get('set-auth-token');
+  if (!token) throw new Error('Session token missing from verification response');
+  await storeSessionToken(token);
+  const data = (await response.json()) as { user: unknown };
+  return currentUserResponseSchema.shape.user.parse(data.user);
+}
+
+export async function signInWithSocial(provider: 'google' | 'facebook'): Promise<void> {
+  await authClient.signIn.social({ provider, callbackURL: 'aivo:///' });
+}
+
+export async function signOut(): Promise<void> {
+  const token = await getStoredSessionToken();
+  try {
+    await fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } finally {
+    await clearSessionToken();
+    await authClient.signOut();
+  }
+}
