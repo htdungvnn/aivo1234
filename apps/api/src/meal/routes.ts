@@ -142,6 +142,10 @@ mealRoutes.post('/meals/logs', async (c) => {
   if (parsed.data.analysisId) {
     const analysis = await getAnalysisById(c.env.DB, userId, parsed.data.analysisId);
     if (!analysis) return mealError('NOT_FOUND', 'Food analysis not found.', 404);
+    const existingLog = await c.env.DB.prepare(
+      'SELECT "id" FROM "mealLog" WHERE "analysisId" = ? AND "userId" = ?',
+    ).bind(analysis.id, userId).first();
+    if (existingLog) return mealError('CONFLICT', 'Food analysis has already been confirmed.', 409);
     const claim = c.env.DB.prepare(
       'UPDATE "aiFoodAnalysis" SET "status" = ? WHERE "id" = ? AND "userId" = ? AND "status" = ?',
     ).bind('confirmed', analysis.id, userId, 'pending');

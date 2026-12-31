@@ -11,6 +11,14 @@ const V1_ROUTES = [
   'DELETE /api/v1/auth/sessions/{id}',
   'POST /api/v1/auth/logout',
   'POST /api/v1/auth/terms-acceptance',
+  'GET /api/v1/nutrition/day',
+  'GET /api/v1/meals/plans',
+  'PATCH /api/v1/meals/plans/{id}',
+  'GET /api/v1/meals/search',
+  'POST /api/v1/meals/analyze',
+  'POST /api/v1/meals/logs',
+  'PATCH /api/v1/meals/logs/{id}',
+  'DELETE /api/v1/meals/logs/{id}',
 ] as const;
 const BETTER_AUTH_ROUTES = [
   'GET /api/auth/ok',

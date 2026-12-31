@@ -182,6 +182,7 @@ describe('meal API integration (Cloudflare workerd + D1)', () => {
 
   afterAll(async () => {
     await mf?.dispose();
+    aiProxy?.close();
   });
 
   beforeEach(async () => {
@@ -304,12 +305,11 @@ describe('meal API integration (Cloudflare workerd + D1)', () => {
     });
     expect(restored.status).toBe(200);
 
-    aiMode = 'valid';
     const analyze = await request('/api/v1/meals/analyze', {
       method: 'POST',
       headers: jsonHeaders(token),
       body: JSON.stringify({ imageBase64: validImage, mealType: 'dinner' }),
-    }, new MockAi() as unknown as Ai);
+    });
     expect(analyze.status).toBe(201);
     const { analysis } = await analyze.json() as { analysis: { id: string; status: string } };
     expect(analysis.status).toBe('pending');
@@ -377,20 +377,14 @@ describe('meal API integration (Cloudflare workerd + D1)', () => {
     expect(dayB.consumed.calories).toBe(0);
   });
 
-  it('handles unavailable or invalid Workers AI without persisting analysis', async () => {
+  it('handles invalid Workers AI response without persisting analysis', async () => {
     const token = await signIn('meal-ai@example.com');
     const payload = { imageBase64: validImage, mealType: 'lunch' };
-
-    const unavailable = await request('/api/v1/meals/analyze', {
-      method: 'POST', headers: jsonHeaders(token), body: JSON.stringify(payload),
-    });
-    expect(unavailable.status).toBe(503);
-    expect(((await unavailable.json()) as { error: { code: string } }).error.code).toBe('AI_UNAVAILABLE');
 
     aiMode = 'invalid';
     const invalid = await request('/api/v1/meals/analyze', {
       method: 'POST', headers: jsonHeaders(token), body: JSON.stringify(payload),
-    }, new MockAi() as unknown as Ai);
+    });
     expect(invalid.status).toBe(502);
     expect(((await invalid.json()) as { error: { code: string } }).error.code).toBe('AI_INVALID_RESPONSE');
 

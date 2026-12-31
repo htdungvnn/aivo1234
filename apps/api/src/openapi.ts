@@ -1,4 +1,4 @@
-import { authErrorCodeSchema, OAuthProviderSchema, TERMS_ACCEPTANCE_EVIDENCE, TERMS_VERSION } from '@aivo/contracts';
+import { authErrorCodeSchema, mealErrorCodeSchema, OAuthProviderSchema, TERMS_ACCEPTANCE_EVIDENCE, TERMS_VERSION } from '@aivo/contracts';
 
 const bearerAuth = [{ bearerAuth: [] }, { cookieAuth: [] }];
 
@@ -9,6 +9,19 @@ const json = <T>(schema: T, description: string) => ({
 
 const authErrorResponse = (description: string) =>
   json({ $ref: '#/components/schemas/AuthErrorResponse' }, description);
+
+const mealErrorResponse = (description: string) =>
+  json({ $ref: '#/components/schemas/MealErrorResponse' }, description);
+
+const mealResponses = {
+  badRequest: mealErrorResponse('Validation error'),
+  unauthorized: mealErrorResponse('Authentication required'),
+  notFound: mealErrorResponse('Resource not found'),
+  conflict: mealErrorResponse('Food analysis already confirmed'),
+  aiUnavailable: mealErrorResponse('Workers AI binding is not configured'),
+  aiInvalidResponse: mealErrorResponse('Workers AI returned an invalid analysis'),
+  internalError: mealErrorResponse('Internal server error'),
+};
 
 const responses = {
   badRequest: authErrorResponse('Validation error'),
@@ -52,6 +65,7 @@ export const openApiSpec = {
   tags: [
     { name: 'General', description: 'Service information and API specification' },
     { name: 'Auth', description: 'AIVO v1 authentication endpoints' },
+    { name: 'Nutrition & Meals', description: 'Nutrition day summary, meal plans, logs, catalog search, and AI food photo analysis' },
     { name: 'Better Auth', description: 'Underlying Better Auth endpoints exposed at /api/auth/*' },
   ],
   components: {
@@ -82,6 +96,114 @@ export const openApiSpec = {
       AuthErrorCode: {
         type: 'string',
         enum: authErrorCodeSchema.options,
+      },
+      MealErrorCode: {
+        type: 'string',
+        enum: mealErrorCodeSchema.options,
+      },
+      MealErrorResponse: {
+        type: 'object',
+        required: ['error'],
+        additionalProperties: false,
+        properties: {
+          error: {
+            type: 'object',
+            required: ['code', 'message'],
+            additionalProperties: false,
+            properties: {
+              code: { $ref: '#/components/schemas/MealErrorCode' },
+              message: { type: 'string' },
+            },
+          },
+        },
+      },
+      NutritionTotals: {
+        type: 'object',
+        required: ['calories', 'proteinGrams', 'carbsGrams', 'fatGrams'],
+        additionalProperties: false,
+        properties: {
+          calories: { type: 'integer', minimum: 0 },
+          proteinGrams: { type: 'integer', minimum: 0 },
+          carbsGrams: { type: 'integer', minimum: 0 },
+          fatGrams: { type: 'integer', minimum: 0 },
+        },
+      },
+      MealType: {
+        type: 'string',
+        enum: ['breakfast', 'lunch', 'dinner', 'snack'],
+      },
+      MealPlan: {
+        type: 'object',
+        required: ['id', 'date', 'mealType', 'status', 'name', 'nutrition'],
+        properties: {
+          id: { type: 'string' },
+          date: { type: 'string', format: 'date' },
+          mealType: { $ref: '#/components/schemas/MealType' },
+          status: { type: 'string', enum: ['planned', 'skipped'] },
+          name: { type: 'string' },
+          nutrition: { $ref: '#/components/schemas/NutritionTotals' },
+        },
+      },
+      MealLog: {
+        type: 'object',
+        required: ['id', 'date', 'mealType', 'name', 'nutrition', 'loggedAt'],
+        properties: {
+          id: { type: 'string' },
+          date: { type: 'string', format: 'date' },
+          mealType: { $ref: '#/components/schemas/MealType' },
+          name: { type: 'string' },
+          nutrition: { $ref: '#/components/schemas/NutritionTotals' },
+          loggedAt: { type: 'string', format: 'date-time' },
+          analysisId: { type: ['string', 'null'] },
+        },
+      },
+      AiFoodAnalysis: {
+        type: 'object',
+        required: ['id', 'date', 'mealType', 'title', 'foods', 'nutrition', 'status', 'createdAt'],
+        properties: {
+          id: { type: 'string' },
+          date: { type: 'string', format: 'date' },
+          mealType: { $ref: '#/components/schemas/MealType' },
+          title: { type: 'string' },
+          foods: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['name', 'estimatedGrams'],
+              properties: {
+                name: { type: 'string' },
+                estimatedGrams: { type: 'number', minimum: 0 },
+              },
+            },
+          },
+          nutrition: { $ref: '#/components/schemas/NutritionTotals' },
+          status: { type: 'string', enum: ['pending', 'confirmed', 'discarded'] },
+          createdAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      NutritionDayResponse: {
+        type: 'object',
+        required: ['date', 'targets', 'consumed', 'remainingCalories', 'calorieProgress', 'plans', 'logs', 'pendingAnalyses'],
+        properties: {
+          date: { type: 'string', format: 'date' },
+          targets: { $ref: '#/components/schemas/NutritionTotals' },
+          consumed: { $ref: '#/components/schemas/NutritionTotals' },
+          remainingCalories: { type: 'integer' },
+          calorieProgress: { type: 'number', minimum: 0, maximum: 1 },
+          plans: { type: 'array', items: { $ref: '#/components/schemas/MealPlan' } },
+          logs: { type: 'array', items: { $ref: '#/components/schemas/MealLog' } },
+          pendingAnalyses: { type: 'array', items: { $ref: '#/components/schemas/AiFoodAnalysis' } },
+        },
+      },
+      FoodCatalogItem: {
+        type: 'object',
+        required: ['id', 'name', 'servingLabel', 'nutrition'],
+        properties: {
+          id: { type: 'string' },
+          name: { type: 'string' },
+          servingLabel: { type: 'string' },
+          nutrition: { $ref: '#/components/schemas/NutritionTotals' },
+        },
       },
       AuthErrorResponse: {
         type: 'object',
@@ -241,6 +363,189 @@ export const openApiSpec = {
     },
   },
   paths: {
+    '/api/v1/nutrition/day': {
+      get: {
+        summary: 'Get nutrition day summary',
+        description: 'Returns defaults targets, 4 meal plans, confirmed meal logs, and pending AI analyses for the requested date (UTC today by default).',
+        operationId: 'getNutritionDay',
+        tags: ['Nutrition & Meals'],
+        security: bearerAuth,
+        parameters: [
+          { name: 'date', in: 'query', schema: { type: 'string', format: 'date' }, description: 'Date in YYYY-MM-DD format (defaults to current UTC date).' },
+        ],
+        responses: {
+          '200': json({ $ref: '#/components/schemas/NutritionDayResponse' }, 'Nutrition day summary'),
+          '400': mealResponses.badRequest,
+          '401': mealResponses.unauthorized,
+          '500': mealResponses.internalError,
+        },
+      },
+    },
+    '/api/v1/meals/plans': {
+      get: {
+        summary: 'List meal plans',
+        operationId: 'listMealPlans',
+        tags: ['Nutrition & Meals'],
+        security: bearerAuth,
+        parameters: [
+          { name: 'date', in: 'query', schema: { type: 'string', format: 'date' }, description: 'Date in YYYY-MM-DD format (defaults to current UTC date).' },
+        ],
+        responses: {
+          '200': json({ type: 'object', required: ['plans'], properties: { plans: { type: 'array', items: { $ref: '#/components/schemas/MealPlan' } } } }, 'Meal plans'),
+          '400': mealResponses.badRequest,
+          '401': mealResponses.unauthorized,
+        },
+      },
+    },
+    '/api/v1/meals/plans/{id}': {
+      patch: {
+        summary: 'Update meal plan status',
+        operationId: 'updateMealPlan',
+        tags: ['Nutrition & Meals'],
+        security: bearerAuth,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['status'],
+                properties: { status: { type: 'string', enum: ['planned', 'skipped'] } },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': json({ type: 'object', required: ['plan'], properties: { plan: { $ref: '#/components/schemas/MealPlan' } } }, 'Updated meal plan'),
+          '400': mealResponses.badRequest,
+          '401': mealResponses.unauthorized,
+          '404': mealResponses.notFound,
+        },
+      },
+    },
+    '/api/v1/meals/search': {
+      get: {
+        summary: 'Search the static food catalog',
+        operationId: 'searchFoodCatalog',
+        tags: ['Nutrition & Meals'],
+        security: bearerAuth,
+        parameters: [{ name: 'q', in: 'query', schema: { type: 'string', maxLength: 120 } }],
+        responses: {
+          '200': json({ type: 'object', required: ['items'], properties: { items: { type: 'array', items: { $ref: '#/components/schemas/FoodCatalogItem' } } } }, 'Matching catalog items'),
+          '400': mealResponses.badRequest,
+          '401': mealResponses.unauthorized,
+        },
+      },
+    },
+    '/api/v1/meals/analyze': {
+      post: {
+        summary: 'Analyze a food photo with Workers AI',
+        description: 'Calls `@cf/meta/llama-3.2-11b-vision-instruct` and returns a pending AI food analysis. The image is not persisted.',
+        operationId: 'analyzeFoodImage',
+        tags: ['Nutrition & Meals'],
+        security: bearerAuth,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['imageBase64'],
+                properties: {
+                  imageBase64: { type: 'string', description: 'data:image/jpeg;base64,... or data:image/png;base64,... (max 4 MB).' },
+                  mealType: { $ref: '#/components/schemas/MealType' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '201': json({ type: 'object', required: ['analysis'], properties: { analysis: { $ref: '#/components/schemas/AiFoodAnalysis' } } }, 'Pending analysis created'),
+          '400': mealResponses.badRequest,
+          '401': mealResponses.unauthorized,
+          '502': mealResponses.aiInvalidResponse,
+          '503': mealResponses.aiUnavailable,
+        },
+      },
+    },
+    '/api/v1/meals/logs': {
+      post: {
+        summary: 'Create a meal log',
+        description: 'When `analysisId` is provided, confirms the pending analysis atomically; repeated confirmation returns 409 CONFLICT.',
+        operationId: 'createMealLog',
+        tags: ['Nutrition & Meals'],
+        security: bearerAuth,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['mealType', 'name', 'nutrition'],
+                properties: {
+                  analysisId: { type: 'string' },
+                  mealType: { $ref: '#/components/schemas/MealType' },
+                  name: { type: 'string', maxLength: 120 },
+                  nutrition: { $ref: '#/components/schemas/NutritionTotals' },
+                  loggedAt: { type: 'string', format: 'date-time' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '201': json({ type: 'object', required: ['log'], properties: { log: { $ref: '#/components/schemas/MealLog' } } }, 'Meal log created'),
+          '400': mealResponses.badRequest,
+          '401': mealResponses.unauthorized,
+          '404': mealResponses.notFound,
+          '409': mealResponses.conflict,
+        },
+      },
+    },
+    '/api/v1/meals/logs/{id}': {
+      patch: {
+        summary: 'Update a meal log',
+        operationId: 'updateMealLog',
+        tags: ['Nutrition & Meals'],
+        security: bearerAuth,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  mealType: { $ref: '#/components/schemas/MealType' },
+                  name: { type: 'string', maxLength: 120 },
+                  nutrition: { $ref: '#/components/schemas/NutritionTotals' },
+                  loggedAt: { type: 'string', format: 'date-time' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': json({ type: 'object', required: ['log'], properties: { log: { $ref: '#/components/schemas/MealLog' } } }, 'Updated meal log'),
+          '400': mealResponses.badRequest,
+          '401': mealResponses.unauthorized,
+          '404': mealResponses.notFound,
+        },
+      },
+      delete: {
+        summary: 'Delete a meal log',
+        operationId: 'deleteMealLog',
+        tags: ['Nutrition & Meals'],
+        security: bearerAuth,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '204': { description: 'Meal log deleted' },
+          '401': mealResponses.unauthorized,
+          '404': mealResponses.notFound,
+        },
+      },
+    },
     '/': {
       get: {
         summary: 'Root greeting',

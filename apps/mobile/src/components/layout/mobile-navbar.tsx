@@ -7,28 +7,29 @@ import { AivoColors } from '@/constants/aivo-colors';
 import { ThemedText } from '@/components/themed-text';
 
 const tabKeys = [
-  { key: 'home', href: '/', labelKey: 'mobile.home', glyph: '\ue88a', filled: true },
+  { key: 'home', href: '/', labelKey: 'mobile.home', glyph: '\ue88a' },
   { key: 'daily-plan', href: '/explore', labelKey: 'mobile.dailyPlan', glyph: '\ue935' },
   { key: 'ai-coach', href: '/explore', labelKey: 'mobile.aiCoach', glyph: '\ue65f' },
-  { key: 'meal-plan', href: '/explore', labelKey: 'mobile.mealPlan', glyph: '\ue561' },
+  { key: 'meal-plan', href: '/meal-plan', labelKey: 'mobile.mealPlan', glyph: '\ue561' },
   { key: 'settings', href: '/explore', labelKey: 'mobile.settings', glyph: '\ue8b8' },
 ] as const;
 
-function labelKeyForPath(pathname: string): 'mobile.explore' | 'mobile.home' {
-  if (pathname.startsWith('/explore')) return 'mobile.explore';
-  return 'mobile.home';
+function activeTabForPath(pathname: string): string {
+  if (pathname.startsWith('/meal-plan') || pathname.startsWith('/meal')) return 'meal-plan';
+  if (pathname.startsWith('/explore')) return 'daily-plan';
+  return 'home';
 }
 
 export function MobileNavbar() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
-  const current = t(labelKeyForPath(pathname));
+  const activeKey = activeTabForPath(pathname);
 
   return (
     <View style={[styles.navbar, { paddingBottom: insets.bottom }]}>
       {tabKeys.map((tab) => {
-        const isActive = t(tab.labelKey) === current;
+        const isActive = tab.key === activeKey;
         return (
           <Link key={tab.key} href={tab.href as '/'} asChild>
             <Pressable
