@@ -11,16 +11,21 @@ import {
   verifyOtpRequestSchema,
 } from '@aivo/contracts';
 
-// Same-origin web client: omit baseURL so Better Auth resolves /api/auth
-// from window.location.origin (proxied to the API by Vite in development).
+// Production web assets are served from `aivo.website` (no Worker route for /api),
+// so auth calls go directly to the dedicated API Worker. In development, keep the
+// same-origin `/api/auth` endpoint (proxied to local API by Vite).
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? '';
+const apiUrl = (path: string) => `${API_BASE_URL}${path}`;
+
 export const authClient = createAuthClient({
+  baseURL: API_BASE_URL ? `${API_BASE_URL}/api/auth` : undefined,
   plugins: [emailOTPClient()],
 });
 
 export type WebAuthUser = z.infer<typeof currentUserResponseSchema>['user'];
 
 export async function fetchCurrentUser(): Promise<WebAuthUser | null> {
-  const response = await fetch('/api/v1/auth/me', { credentials: 'include', cache: 'no-store' });
+  const response = await fetch(apiUrl('/api/v1/auth/me'), { credentials: 'include', cache: 'no-store' });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error('Unable to check session');
   const data = await response.json();
@@ -28,7 +33,7 @@ export async function fetchCurrentUser(): Promise<WebAuthUser | null> {
 }
 
 export async function sendSignInOtp(email: string): Promise<void> {
-  const response = await fetch('/api/v1/auth/otp/send', {
+  const response = await fetch(apiUrl('/api/v1/auth/otp/send'), {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -41,7 +46,7 @@ export async function sendSignInOtp(email: string): Promise<void> {
 }
 
 export async function recordTermsAcceptance(termsVersion = TERMS_VERSION): Promise<void> {
-  const response = await fetch('/api/v1/auth/terms-acceptance', {
+  const response = await fetch(apiUrl('/api/v1/auth/terms-acceptance'), {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -59,7 +64,7 @@ export async function verifySignInOtp(email: string, otp: string, termsAccepted 
     throw new Error('Please accept the Terms of Service before signing in');
   }
   const body = verifyOtpRequestSchema.parse({ email, otp });
-  const response = await fetch('/api/v1/auth/otp/verify', {
+  const response = await fetch(apiUrl('/api/v1/auth/otp/verify'), {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -76,7 +81,7 @@ export async function verifySignInOtp(email: string, otp: string, termsAccepted 
 }
 
 export async function signOut(): Promise<void> {
-  const response = await fetch('/api/v1/auth/logout', {
+  const response = await fetch(apiUrl('/api/v1/auth/logout'), {
     method: 'POST',
     credentials: 'include',
   });
@@ -84,7 +89,7 @@ export async function signOut(): Promise<void> {
 }
 
 export async function listWebSessions() {
-  const response = await fetch('/api/v1/auth/sessions', { credentials: 'include', cache: 'no-store' });
+  const response = await fetch(apiUrl('/api/v1/auth/sessions'), { credentials: 'include', cache: 'no-store' });
   if (!response.ok) throw new Error('Unable to load sessions');
   return listSessionsResponseSchema.parse(await response.json()).sessions;
 }

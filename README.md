@@ -75,6 +75,8 @@ Local defaults (change them in the `.env.local` / `.env` files if needed):
 
 The Cloudflare Vite plugin loads `apps/api/.env.local` directly; `apps/web/vite.config.ts` proxies `/api` to `VITE_API_PROXY_TARGET`. Keep both API/Web ports and the proxy target consistent.
 
+**Production web auth target:** the `web` Worker serves static assets only, so `https://aivo.website/api/*` returns 405 for non-GET requests. CD sets `VITE_API_URL=https://api.aivo.website` when building the web app so auth requests go directly to the `api` Worker (CORS allows `https://aivo.website`). Leave `VITE_API_URL` unset in `apps/web/.env.local` for local development to keep the `/api` proxy.
+
 **Mobile auth target:** by default (`apps/mobile/.env` without `EXPO_PUBLIC_API_URL`) the mobile app calls `https://api.aivo.website`. To point mobile at local API during development, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` and restart Expo:
 
 ```dotenv
