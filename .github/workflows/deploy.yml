@@ -39,6 +39,8 @@ jobs:
         run: pnpm --filter api build
 
       - name: Prepare web static assets Worker
+        env:
+          VITE_API_URL: https://api.aivo.website
         run: |
           pnpm --filter web build
           pnpm --filter web exec cf deploy ./dist --dry-run
