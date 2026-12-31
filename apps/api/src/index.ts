@@ -37,6 +37,13 @@ export function createApp(env: ApiEnv, defaultBaseURL?: string) {
     if (typeof connectingIp === 'string' && connectingIp) {
       headers.set('cf-connecting-ip', connectingIp);
       headers.set('x-forwarded-for', connectingIp);
+    } else {
+      // Local dev (Miniflare) may omit cf.connectingIp; use loopback so Better Auth
+      // rate limiting can resolve a client IP without falling back to a shared bucket.
+      const hostname = new URL(c.req.raw.url).hostname;
+      if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') {
+        headers.set('x-forwarded-for', '127.0.0.1');
+      }
     }
     c.req.raw = new Request(c.req.raw, { headers });
     await next();
@@ -77,7 +84,7 @@ export function createApp(env: ApiEnv, defaultBaseURL?: string) {
   app.get('/api/v1/auth/me', async (c) => {
     const session = await resolveSession(c.get('auth'), c.req.raw.headers);
     if (!session) return authErrorResponse('UNAUTHENTICATED', 'Authentication required', 401);
-    return c.json({ user: session.user });
+    return c.json({ user: session.user, token: session.session.token });
   });
 
   app.get('/api/v1/auth/sessions', async (c) => {

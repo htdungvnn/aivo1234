@@ -4,11 +4,12 @@ import { expoClient } from '@better-auth/expo/client';
 import * as SecureStore from 'expo-secure-store';
 import { currentUserResponseSchema, emailSchema, verifyOtpRequestSchema } from '@aivo/contracts';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.aivo.website';
+const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://api.aivo.website').replace(/\/+$/, '');
+const AUTH_BASE_URL = `${API_BASE_URL}/api/auth`;
 const SESSION_TOKEN_KEY = 'aivo_session_token';
 
 export const authClient = createAuthClient({
-  baseURL: `${API_BASE_URL}/api`,
+  baseURL: AUTH_BASE_URL,
   plugins: [
     expoClient({
       scheme: 'aivo',
@@ -20,6 +21,13 @@ export const authClient = createAuthClient({
 });
 
 export type MobileAuthUser = ReturnType<typeof currentUserResponseSchema.parse>['user'];
+
+async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const cookie = await authClient.getCookie();
+  const headers = new Headers(init.headers);
+  if (cookie) headers.set('Cookie', cookie);
+  return fetch(`${API_BASE_URL}${path}`, { ...init, headers, cache: 'no-store' });
+}
 
 export async function getStoredSessionToken(): Promise<string | null> {
   return SecureStore.getItemAsync(SESSION_TOKEN_KEY);
@@ -34,29 +42,40 @@ export async function clearSessionToken(): Promise<void> {
 }
 
 export async function fetchCurrentUser(): Promise<MobileAuthUser | null> {
-  const token = await getStoredSessionToken();
   const headers: Record<string, string> = {};
+  const token = await getStoredSessionToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const cookie = await authClient.getCookie();
   if (cookie) headers.Cookie = cookie;
+  if (!token && !cookie) return null;
 
   const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, { headers, cache: 'no-store' });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error('Unable to check session');
-  return currentUserResponseSchema.parse(await response.json()).user;
+
+  const data = currentUserResponseSchema.parse(await response.json());
+  // Social sign-in stores a Better Auth cookie in SecureStore; also persist the
+  // bearer token returned by /me so all API calls work consistently.
+  if (data.token) await storeSessionToken(data.token);
+
+  return data.user;
 }
 
 export async function sendSignInOtp(email: string): Promise<void> {
-  const result = await authClient.emailOtp.sendVerificationOtp({
-    email: emailSchema.parse(email),
-    type: 'sign-in',
+  const response = await authFetch('/api/v1/auth/otp/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: emailSchema.parse(email) }),
   });
-  if (result.error) throw new Error(result.error.message ?? 'Unable to send verification code');
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new Error(data?.error?.message ?? 'Unable to send verification code');
+  }
 }
 
 export async function verifySignInOtp(email: string, otp: string): Promise<MobileAuthUser> {
   const body = verifyOtpRequestSchema.parse({ email, otp });
-  const response = await fetch(`${API_BASE_URL}/api/v1/auth/otp/verify`, {
+  const response = await authFetch('/api/v1/auth/otp/verify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -73,13 +92,14 @@ export async function verifySignInOtp(email: string, otp: string): Promise<Mobil
 }
 
 export async function signInWithSocial(provider: 'google' | 'facebook'): Promise<void> {
-  await authClient.signIn.social({ provider, callbackURL: 'aivo:///' });
+  const result = await authClient.signIn.social({ provider, callbackURL: '/' });
+  if (result.error) throw new Error(result.error.message ?? 'Unable to start social sign-in');
 }
 
 export async function signOut(): Promise<void> {
   const token = await getStoredSessionToken();
   try {
-    await fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
+    await authFetch('/api/v1/auth/logout', {
       method: 'POST',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });

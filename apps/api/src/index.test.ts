@@ -54,10 +54,12 @@ async function workerOptions() {
             NODE_ENV: { type: 'json' as const, value: 'production' },
             BETTER_AUTH_SECRET: { type: 'json' as const, value: testSecret },
             BETTER_AUTH_URL: { type: 'json' as const, value: 'https://api.aivo.test' },
-            ALLOWED_ORIGINS: { type: 'json' as const, value: 'https://aivo.app' },
+            ALLOWED_ORIGINS: { type: 'json' as const, value: 'https://aivo.app,exp://localhost:8081' },
             EMAIL_FROM: { type: 'json' as const, value: 'noreply@aivo.website' },
             DB: { type: 'd1' as const, name: 'aivo-auth-test' },
             EMAIL: { type: 'send-email' as const, allowedSenderAddresses: ['noreply@aivo.website'] },
+            GOOGLE_CLIENT_ID: { type: 'json' as const, value: 'test-google-client-id' },
+            GOOGLE_CLIENT_SECRET: { type: 'json' as const, value: 'test-google-client-secret' },
           },
         },
       },
@@ -318,11 +320,43 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
     expect((await request('/api/v1/auth/me', { headers: bearerHeaders(secondToken) })).status).toBe(401);
   });
 
-  it('returns PROVIDER_UNAVAILABLE when social providers are not configured', async () => {
+  it('allows mobile Expo and deep-link origins for OTP requests', async () => {
+    for (const origin of ['exp://localhost:8081', 'aivo://']) {
+      const preflight = await request('/api/v1/auth/otp/send', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: origin,
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'content-type',
+        },
+      });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get('access-control-allow-origin')).toBe(origin);
+    }
+  });
+
+  it('accepts the Expo deep-link callbackURL for mobile social sign-in', async () => {
+    const response = await request('/api/auth/sign-in/social', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'exp://localhost:8081',
+        'expo-origin': 'aivo://',
+      },
+      body: JSON.stringify({ provider: 'google', callbackURL: 'aivo:///' }),
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { redirect: boolean; url?: string };
+    expect(body.redirect).toBe(true);
+    expect(body.url).toContain('accounts.google.com');
+    expect(response.headers.get('access-control-allow-origin')).toBe('exp://localhost:8081');
+  });
+
+  it('returns PROVIDER_UNAVAILABLE when a social provider is not configured', async () => {
     const response = await request('/api/v1/auth/social', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ provider: 'google' }),
+      body: JSON.stringify({ provider: 'facebook' }),
     });
     expect(response.status).toBe(503);
     expect((await response.json()).error.code).toBe('PROVIDER_UNAVAILABLE');

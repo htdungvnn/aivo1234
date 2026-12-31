@@ -36,6 +36,7 @@ export type PublicUser = z.infer<typeof publicUserSchema>;
 
 export const currentUserResponseSchema = z.object({
   user: publicUserSchema,
+  token: z.string().optional(),
 });
 
 export type CurrentUserResponse = z.infer<typeof currentUserResponseSchema>;
