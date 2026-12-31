@@ -33,9 +33,12 @@ Cấu hình binding nằm ở `apps/api/cloudflare.config.ts`; ID D1 được kh
 printf '%s' '<value>' | pnpm --filter api exec cf workers secrets update <NAME> --worker api --type secret_text
 
 # Cách 2: GitHub Actions secrets/vars (.github/workflows/deploy.yml tự sync khi deploy)
-#   Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, D1_DATABASE_ID,
-#            BETTER_AUTH_SECRET, BETTER_AUTH_URL, GOOGLE_CLIENT_SECRET, FACEBOOK_CLIENT_SECRET
-#   Vars:    ALLOWED_ORIGINS, EMAIL_FROM, GOOGLE_CLIENT_ID, FACEBOOK_CLIENT_ID
+```
+
+**GitHub Actions secrets/vars:**
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_CLIENT_SECRET`
+- Vars: `ALLOWED_ORIGINS`, `EMAIL_FROM`, `GOOGLE_CLIENT_ID`, `FACEBOOK_CLIENT_ID`
+- `CLOUDFLARE_API_TOKEN` cần quyền **D1 Write** (cho `d1 migrations apply`) và **Workers Scripts Write** (deploy Worker/secrets), phải thuộc đúng account `312b98fff6f54aa11ae59cb06d30015a` (`aivo`). Nếu token không có `D1 Write`, bước migration trả `403 / 7403 Service authorization failure`; CD sẽ bỏ qua migration khi thiếu biến/token D1, nhưng cần cập nhật token để migration tự động hoạt động.
 ```
 
 | Tên | Bắt buộc | Giá trị hiện tại / mô tả |
