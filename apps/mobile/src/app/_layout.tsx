@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { MobileCommonLayout } from '@/components/layout/mobile-common-layout';
+import { MobileAppRoot } from '@/components/mobile-app-root';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -12,7 +12,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AnimatedSplashOverlay />
-      <MobileCommonLayout />
+      <MobileAppRoot />
     </ThemeProvider>
   );
 }

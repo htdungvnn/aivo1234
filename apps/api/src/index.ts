@@ -2,46 +2,12 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { swaggerUI } from '@hono/swagger-ui';
 import { z } from 'zod';
-import { emailSchema, OAuthProviderSchema, verifyOtpRequestSchema } from '@aivo/contracts';
+import { emailSchema, OAuthProviderSchema, recordTermsAcceptanceRequestSchema, termsAcceptanceSchema, verifyOtpRequestSchema } from '@aivo/contracts';
 import { createAuthConfig } from './auth/config.ts';
 import { createAuth } from './auth/index.ts';
 import { authErrorResponse, mapBetterAuthError, resolveSession, toPublicUser, toSessionInfo } from './auth/session.ts';
 import type { ApiEnv } from './env.ts';
-
-const openApiSpec = {
-  openapi: '3.1.0',
-  info: {
-    title: 'AIVO API',
-    version: '1.0.0',
-    description: 'Nutrition and fitness API for AIVO.',
-  },
-  paths: {
-    '/': {
-      get: {
-        summary: 'Root greeting',
-        operationId: 'getRoot',
-        tags: ['General'],
-        responses: {
-          '200': {
-            description: 'Plain-text greeting',
-            content: { 'text/plain': { schema: { type: 'string', example: 'AIVO API' } } },
-          },
-        },
-      },
-    },
-    '/api/v1/auth/me': {
-      get: {
-        summary: 'Current user',
-        operationId: 'getMe',
-        tags: ['Auth'],
-        responses: {
-          '200': { description: 'Authenticated user' },
-          '401': { description: 'Authentication required' },
-        },
-      },
-    },
-  },
-} as const;
+import { openApiSpec } from './openapi.ts';
 
 type AuthInstance = ReturnType<typeof createAuth>;
 type Variables = { auth: AuthInstance };
@@ -149,6 +115,31 @@ export function createApp(env: ApiEnv, defaultBaseURL?: string) {
       return authErrorResponse('FORBIDDEN', 'Session not accessible.', 403);
     } catch {
       return authErrorResponse('INTERNAL_ERROR', 'Unable to revoke session.', 500);
+    }
+  });
+
+  app.post('/api/v1/auth/terms-acceptance', async (c) => {
+    const session = await resolveSession(c.get('auth'), c.req.raw.headers);
+    if (!session) return authErrorResponse('UNAUTHENTICATED', 'Authentication required', 401);
+    const parsed = recordTermsAcceptanceRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return authErrorResponse('VALIDATION_ERROR', 'Invalid terms acceptance request.', 400);
+    }
+    const acceptedAt = new Date().toISOString();
+    try {
+      await c.env.DB.prepare(
+        'INSERT INTO "termsAcceptance" ("userId", "termsVersion", "acceptedAt", "evidence") VALUES (?, ?, ?, ?) ON CONFLICT("userId", "termsVersion") DO NOTHING',
+      )
+        .bind(session.user.id, parsed.data.termsVersion, acceptedAt, parsed.data.evidence)
+        .run();
+      const row = await c.env.DB.prepare(
+        'SELECT "userId", "termsVersion", "acceptedAt", "evidence" FROM "termsAcceptance" WHERE "userId" = ? AND "termsVersion" = ?',
+      )
+        .bind(session.user.id, parsed.data.termsVersion)
+        .first();
+      return c.json({ acceptance: termsAcceptanceSchema.parse(row) });
+    } catch {
+      return authErrorResponse('INTERNAL_ERROR', 'Unable to record terms acceptance.', 500);
     }
   });
 

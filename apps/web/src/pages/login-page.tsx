@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { AuthErrorCode, OAuthProvider, PublicUser } from '@aivo/contracts';
+import { POLICY_ROUTES, SUPPORT_EMAIL, TERMS_VERSION, type AuthErrorCode, type OAuthProvider, type PublicUser } from '@aivo/contracts';
 
 import {
   authClient,
   sendSignInOtp,
   verifySignInOtp,
 } from '../lib/auth.ts';
+import { TermsAcceptanceCheckbox } from '../components/policy-notices.tsx';
 
 type LoginStep = 'email' | 'otp';
 type Status = {
@@ -45,6 +46,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [otp, setOtp] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -80,13 +82,13 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     }
     setStatus({ kind: 'loading' });
     try {
-      const user = await verifySignInOtp(email, otp);
+      const user = await verifySignInOtp(email, otp, termsAccepted);
       setStatus({ kind: 'idle' });
       onSignedIn?.(user);
     } catch (error) {
       setStatus({ kind: 'error', message: error instanceof Error ? error.message : 'Invalid or expired code.' });
     }
-  }, [email, otp, onSignedIn]);
+  }, [email, otp, termsAccepted, onSignedIn]);
 
   const handleSocial = useCallback(async (provider: OAuthProvider) => {
     setStatus({ kind: 'loading' });
@@ -108,7 +110,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
           <a href="/" className="flex items-center" aria-label="AIVO Health Intelligence">
             <img src="/aivo-logo.svg" alt="AIVO Health Intelligence" className="h-8 w-auto object-contain" />
           </a>
-          <a href="mailto:support@aivo.app" className="text-sm font-semibold text-[#e2bfb0] transition-colors hover:text-[#e2e2e6]">
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="text-sm font-semibold text-[#e2bfb0] transition-colors hover:text-[#e2e2e6]">
             Support
           </a>
         </div>
@@ -236,11 +238,10 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
             </div>
           )}
 
-          <p className="mt-6 text-center text-sm leading-5 text-[#e2bfb0]/80">
-            By continuing, you agree to AIVO&apos;s
-            <a href="/terms" className="mx-1 text-[#e2e2e6] underline underline-offset-4">Terms of Service</a>
-            and
-            <a href="/privacy" className="ml-1 text-[#e2e2e6] underline underline-offset-4">Privacy Policy</a>.
+          <TermsAcceptanceCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+
+          <p className="mt-4 text-center text-xs text-[#e2bfb0]/70">
+            Terms version: {TERMS_VERSION}
           </p>
         </div>
       </main>
@@ -249,9 +250,10 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-sm text-[#e2bfb0] md:flex-row">
           <p>© 2026 AIVO Health Intelligence. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <a href="/privacy" className="hover:text-[#e2e2e6]">Privacy Policy</a>
-            <a href="/terms" className="hover:text-[#e2e2e6]">Terms of Service</a>
-            <a href="/help" className="hover:text-[#e2e2e6]">Help Center</a>
+            <a href={POLICY_ROUTES.faq} className="hover:text-[#e2e2e6]">FAQ</a>
+            <a href={POLICY_ROUTES.support} className="hover:text-[#e2e2e6]">Support</a>
+            <a href={POLICY_ROUTES.privacyPolicy} className="hover:text-[#e2e2e6]">Privacy Policy</a>
+            <a href={POLICY_ROUTES.termsOfService} className="hover:text-[#e2e2e6]">Terms of Service</a>
           </div>
         </div>
       </footer>

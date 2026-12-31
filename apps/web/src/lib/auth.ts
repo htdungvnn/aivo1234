@@ -1,10 +1,18 @@
 import { createAuthClient } from 'better-auth/react';
 import { emailOTPClient } from 'better-auth/client/plugins';
 import { z } from 'zod';
-import { currentUserResponseSchema, emailSchema, listSessionsResponseSchema, verifyOtpRequestSchema } from '@aivo/contracts';
+import {
+  currentUserResponseSchema,
+  emailSchema,
+  listSessionsResponseSchema,
+  recordTermsAcceptanceResponseSchema,
+  TERMS_VERSION,
+  verifyOtpRequestSchema,
+} from '@aivo/contracts';
 
+// Same-origin web client: omit baseURL so Better Auth resolves /api/auth
+// from window.location.origin (proxied to the API by Vite in development).
 export const authClient = createAuthClient({
-  baseURL: '/api',
   plugins: [emailOTPClient()],
 });
 
@@ -31,7 +39,24 @@ export async function sendSignInOtp(email: string): Promise<void> {
   }
 }
 
-export async function verifySignInOtp(email: string, otp: string): Promise<WebAuthUser> {
+export async function recordTermsAcceptance(termsVersion = TERMS_VERSION): Promise<void> {
+  const response = await fetch('/api/v1/auth/terms-acceptance', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ termsVersion, evidence: 'web-login-checkbox' }),
+  });
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new Error(data?.error?.message ?? 'Unable to record Terms acceptance');
+  }
+  recordTermsAcceptanceResponseSchema.parse(await response.json());
+}
+
+export async function verifySignInOtp(email: string, otp: string, termsAccepted = false): Promise<WebAuthUser> {
+  if (!termsAccepted) {
+    throw new Error('Please accept the Terms of Service before signing in');
+  }
   const body = verifyOtpRequestSchema.parse({ email, otp });
   const response = await fetch('/api/v1/auth/otp/verify', {
     method: 'POST',
@@ -44,7 +69,9 @@ export async function verifySignInOtp(email: string, otp: string): Promise<WebAu
     throw new Error(data?.error?.message ?? 'Invalid or expired code');
   }
   const data = (await response.json()) as { user: unknown };
-  return currentUserResponseSchema.shape.user.parse(data.user);
+  const user = currentUserResponseSchema.shape.user.parse(data.user);
+  await recordTermsAcceptance();
+  return user;
 }
 
 export async function signOut(): Promise<void> {

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { PublicUser } from '@aivo/contracts';
 import { AuthScreen, restoreMobileSession } from '@/components/auth-screen';
+import { useMobileSession } from '@/components/auth-session-context';
 import { AivoColors } from '@/constants/aivo-colors';
 import { signOut } from '@/lib/auth';
 
 export default function HomeScreen() {
-  const [user, setUser] = useState<PublicUser | null>(null);
+  const { user, setUser } = useMobileSession();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function HomeScreen() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [setUser]);
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -31,7 +31,7 @@ export default function HomeScreen() {
       // Local token is cleared even if revocation fails.
     }
     setUser(null);
-  }, []);
+  }, [setUser]);
 
   if (loading) {
     return (

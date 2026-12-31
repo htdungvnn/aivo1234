@@ -1,4 +1,16 @@
+import { POLICY_ROUTES } from "@aivo/contracts";
 import { useState } from "react";
+
+export type LandingPageProps = {
+  authStatus?: "loading" | "signed-out" | "signed-in" | "unavailable";
+  userEmail?: string;
+  onOpenLogin?: () => void;
+  onOpenAccount?: () => void;
+  onOpenFaq?: () => void;
+  onOpenSupport?: () => void;
+  onOpenPrivacyPolicy?: () => void;
+  onOpenTermsOfService?: () => void;
+};
 
 type IconProps = {
   name: string;
@@ -23,6 +35,7 @@ const navLinks = [
   { label: "How It Works", href: "#how-it-works" },
   { label: "AI Coach", href: "#ai-coach" },
   { label: "Nutrition", href: "#nutrition" },
+  { label: "Price", href: "#pricing" },
   { label: "FAQ", href: "#faq" },
 ];
 
@@ -312,8 +325,18 @@ function StepConnectors() {
   );
 }
 
-function Header() {
+function Header({
+  authStatus = "signed-out",
+  onOpenLogin,
+  onOpenAccount,
+}: LandingPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const isSignedIn = authStatus === "signed-in";
+  const handleAuthAction = () => {
+    setMenuOpen(false);
+    if (isSignedIn) onOpenAccount?.();
+    else onOpenLogin?.();
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#111317]/80 backdrop-blur-md">
@@ -321,10 +344,13 @@ function Header() {
         <a
           href="#"
           className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-white"
+          aria-label="AIVO Home"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ff6b00] text-white">
-            <Icon name="bolt" size={20} />
-          </span>
+          <img
+            src="/aivo-logo.svg"
+            alt="AIVO"
+            className="h-8 w-8 rounded-lg object-contain"
+          />
           <span>AIVO</span>
         </a>
 
@@ -346,15 +372,23 @@ function Header() {
         <div className="flex items-center gap-3">
           <a
             href="#cta"
+            onClick={(event) => {
+              event.preventDefault();
+              handleAuthAction();
+            }}
             className="hidden items-center justify-center rounded-full px-4 py-2 text-sm font-semibold text-[#9ca3af] transition-colors duration-200 hover:text-white md:inline-flex"
           >
-            Sign In
+            {isSignedIn ? "Account" : "Sign In"}
           </a>
           <a
             href="#cta"
+            onClick={(event) => {
+              event.preventDefault();
+              handleAuthAction();
+            }}
             className="inline-flex items-center justify-center rounded-full bg-[#ff6b00] px-5 py-2.5 text-sm font-semibold text-white shadow-primary-glow transition-all duration-200 hover:bg-[#e55f00] active:scale-95"
           >
-            Get Started
+            {isSignedIn ? "Account" : "Get Started"}
           </a>
           <button
             type="button"
@@ -383,17 +417,23 @@ function Header() {
           <div className="flex items-center gap-3 pt-2">
             <a
               href="#cta"
-              onClick={() => setMenuOpen(false)}
+              onClick={(event) => {
+                event.preventDefault();
+                handleAuthAction();
+              }}
               className="flex-1 rounded-full border border-white/10 bg-[#111317] py-2.5 text-center text-sm font-semibold text-white"
             >
-              Sign In
+              {isSignedIn ? "Account" : "Sign In"}
             </a>
             <a
               href="#cta"
-              onClick={() => setMenuOpen(false)}
+              onClick={(event) => {
+                event.preventDefault();
+                handleAuthAction();
+              }}
               className="flex-1 rounded-full bg-[#ff6b00] py-2.5 text-center text-sm font-semibold text-white"
             >
-              Get Started
+              {isSignedIn ? "Account" : "Get Started"}
             </a>
           </div>
         </div>
@@ -402,7 +442,11 @@ function Header() {
   );
 }
 
-function Hero() {
+function Hero({ onOpenLogin, onOpenAccount, isSignedIn }: {
+  onOpenLogin?: () => void;
+  onOpenAccount?: () => void;
+  isSignedIn: boolean;
+}) {
   return (
     <section className="relative overflow-hidden pt-16 pb-24 lg:pt-24 lg:pb-32">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_20%,rgba(255,107,0,0.16),transparent_55%),radial-gradient(ellipse_at_20%_75%,rgba(255,107,0,0.09),transparent_50%)] blur-sm" />
@@ -425,9 +469,14 @@ function Hero() {
           <div className="flex flex-col items-center justify-center gap-4 pt-2 sm:flex-row lg:justify-start">
             <a
               href="#cta"
+              onClick={(event) => {
+                event.preventDefault();
+                if (isSignedIn) onOpenAccount?.();
+                else onOpenLogin?.();
+              }}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ff6b00] px-7 py-3.5 text-sm font-semibold text-white shadow-primary-glow transition-all duration-200 hover:bg-[#e55f00] active:scale-95 sm:w-auto"
             >
-              <span>Get Started</span>
+              <span>{isSignedIn ? "View Account" : "Get Started"}</span>
               <Icon name="arrow_forward" size={18} />
             </a>
             <a
@@ -1270,7 +1319,10 @@ function Privacy() {
   );
 }
 
-function Pricing() {
+function Pricing({ onAuthAction, isSignedIn }: {
+  onAuthAction?: () => void;
+  isSignedIn: boolean;
+}) {
   return (
     <section id="pricing" className="bg-[#111317] py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
@@ -1335,13 +1387,17 @@ function Pricing() {
               </div>
               <a
                 href="#cta"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onAuthAction?.();
+                }}
                 className={`inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition-all duration-200 active:scale-95 ${
                   plan.featured
                     ? "bg-[#ff6b00] text-white shadow-primary-glow hover:bg-[#e55f00]"
                     : "border border-white/15 text-white hover:bg-white/10"
                 }`}
               >
-                {plan.cta}
+                {isSignedIn ? "View Account" : plan.cta}
               </a>
             </div>
           ))}
@@ -1351,7 +1407,10 @@ function Pricing() {
   );
 }
 
-function FinalCta() {
+function FinalCta({ onAuthAction, isSignedIn }: {
+  onAuthAction?: () => void;
+  isSignedIn: boolean;
+}) {
   return (
     <section id="cta" className="bg-[#111317] py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
@@ -1365,9 +1424,13 @@ function FinalCta() {
           <div className="flex flex-col items-center justify-center gap-4 pt-2 sm:flex-row">
             <a
               href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                onAuthAction?.();
+              }}
               className="inline-flex w-full items-center justify-center rounded-full bg-[#111317] px-7 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#1a1c1f] active:scale-95 sm:w-auto"
             >
-              Get Started with AIVO
+              {isSignedIn ? "View Account" : "Get Started with AIVO"}
             </a>
             <a
               href="#how-it-works"
@@ -1429,14 +1492,22 @@ function Faq() {
   );
 }
 
-function Footer() {
+function Footer({ onOpenFaq, onOpenSupport, onOpenPrivacyPolicy, onOpenTermsOfService }: Pick<LandingPageProps, "onOpenFaq" | "onOpenSupport" | "onOpenPrivacyPolicy" | "onOpenTermsOfService">) {
+  const navigate = (path: string, handler?: () => void) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!handler || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    window.history.pushState(null, "", path);
+    handler();
+  };
+
   return (
     <footer className="w-full border-t border-white/10 bg-[#0c0e11]">
       <div className="mx-auto max-w-7xl px-6 py-12">
         <div className="grid grid-cols-1 gap-8 pb-10 md:grid-cols-4">
           <div className="space-y-3">
-            <a href="#" className="font-display text-xl font-bold text-white">
-              AIVO
+            <a href="#" className="flex items-center gap-2 font-display text-xl font-bold text-white" aria-label="AIVO Home">
+              <img src="/aivo-logo.svg" alt="AIVO" className="h-7 w-7 object-contain" />
+              <span>AIVO</span>
             </a>
             <p className="text-sm text-[#9ca3af]">
               Your AI-powered fitness and nutrition companion.
@@ -1484,7 +1555,8 @@ function Footer() {
             <ul className="space-y-2 text-sm text-[#9ca3af]">
               <li>
                 <a
-                  href="#faq"
+                  href={POLICY_ROUTES.faq}
+                  onClick={navigate(POLICY_ROUTES.faq, onOpenFaq)}
                   className="transition-colors hover:text-[#ff6b00]"
                 >
                   FAQ
@@ -1492,7 +1564,8 @@ function Footer() {
               </li>
               <li>
                 <a
-                  href="#cta"
+                  href={POLICY_ROUTES.support}
+                  onClick={navigate(POLICY_ROUTES.support, onOpenSupport)}
                   className="transition-colors hover:text-[#ff6b00]"
                 >
                   Support
@@ -1504,12 +1577,12 @@ function Footer() {
             <h4 className="text-sm font-semibold text-white">Legal</h4>
             <ul className="space-y-2 text-sm text-[#9ca3af]">
               <li>
-                <a href="#" className="transition-colors hover:text-[#ff6b00]">
+                <a href={POLICY_ROUTES.privacyPolicy} onClick={navigate(POLICY_ROUTES.privacyPolicy, onOpenPrivacyPolicy)} className="transition-colors hover:text-[#ff6b00]">
                   Privacy Policy
                 </a>
               </li>
               <li>
-                <a href="#" className="transition-colors hover:text-[#ff6b00]">
+                <a href={POLICY_ROUTES.termsOfService} onClick={navigate(POLICY_ROUTES.termsOfService, onOpenTermsOfService)} className="transition-colors hover:text-[#ff6b00]">
                   Terms of Service
                 </a>
               </li>
@@ -1526,12 +1599,31 @@ function Footer() {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({
+  authStatus = "signed-out",
+  onOpenLogin,
+  onOpenAccount,
+  onOpenFaq,
+  onOpenSupport,
+  onOpenPrivacyPolicy,
+  onOpenTermsOfService,
+}: LandingPageProps) {
+  const isSignedIn = authStatus === "signed-in";
+  const onAuthAction = isSignedIn ? onOpenAccount : onOpenLogin;
+
   return (
     <>
-      <Header />
+      <Header
+        authStatus={authStatus}
+        onOpenLogin={onOpenLogin}
+        onOpenAccount={onOpenAccount}
+      />
       <main>
-        <Hero />
+        <Hero
+          isSignedIn={isSignedIn}
+          onOpenLogin={onOpenLogin}
+          onOpenAccount={onOpenAccount}
+        />
         <Features />
         <HowItWorks />
         <AiCoachShowcase />
@@ -1539,11 +1631,16 @@ export function LandingPage() {
         <HealthDashboard />
         <DailyPlanner />
         <Privacy />
-        <Pricing />
-        <FinalCta />
+        <Pricing isSignedIn={isSignedIn} onAuthAction={onAuthAction} />
+        <FinalCta isSignedIn={isSignedIn} onAuthAction={onAuthAction} />
         <Faq />
       </main>
-      <Footer />
+      <Footer
+        onOpenFaq={onOpenFaq}
+        onOpenSupport={onOpenSupport}
+        onOpenPrivacyPolicy={onOpenPrivacyPolicy}
+        onOpenTermsOfService={onOpenTermsOfService}
+      />
     </>
   );
 }

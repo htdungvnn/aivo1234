@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { TERMS_VERSION } from '@aivo/contracts';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -153,14 +154,16 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
   beforeAll(async () => {
     mf = await startMiniflare();
     db = await mf.getD1Database('DB', 'api');
-    const schema = await fs.readFile('migrations/0001_better_auth.sql', 'utf8');
-    const statements = schema
-      .replace(/--[^\n]*/g, '')
-      .split(';')
-      .map((statement) => statement.trim())
-      .filter(Boolean);
-    for (const statement of statements) {
-      await db.prepare(statement).run();
+    for (const file of ['migrations/0001_better_auth.sql', 'migrations/0002_terms_acceptance.sql']) {
+      const schema = await fs.readFile(file, 'utf8');
+      const statements = schema
+        .replace(/--[^\n]*/g, '')
+        .split(';')
+        .map((statement) => statement.trim())
+        .filter(Boolean);
+      for (const statement of statements) {
+        await db.prepare(statement).run();
+      }
     }
   }, 60000);
 
@@ -173,6 +176,7 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
     await db.prepare('DELETE FROM "rateLimit"').run();
     await db.prepare('DELETE FROM "verification"').run();
     await db.prepare('DELETE FROM "session"').run();
+    await db.prepare('DELETE FROM "termsAcceptance"').run();
     await db.prepare('DELETE FROM "account"').run();
     await db.prepare('DELETE FROM "user"').run();
   });
@@ -322,5 +326,86 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
     });
     expect(response.status).toBe(503);
     expect((await response.json()).error.code).toBe('PROVIDER_UNAVAILABLE');
+  });
+
+  it('records terms acceptance evidence for the authenticated user only once per version', async () => {
+    const signIn = await signInWithOtp('terms@example.com');
+    const signInBody = (await signIn.json()) as { token: string; user: { id: string } };
+    const token = signInBody.token;
+
+    const first = await request('/api/v1/auth/terms-acceptance', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...bearerHeaders(token) },
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'web-login-checkbox' }),
+    });
+    expect(first.status).toBe(200);
+    const firstBody = (await first.json()) as { acceptance: { userId: string; termsVersion: string; acceptedAt: string } };
+    expect(firstBody.acceptance.userId).toBe(signInBody.user.id);
+    expect(firstBody.acceptance.termsVersion).toBe(TERMS_VERSION);
+    expect(Date.parse(firstBody.acceptance.acceptedAt)).not.toBeNaN();
+
+    const second = await request('/api/v1/auth/terms-acceptance', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...bearerHeaders(token) },
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'web-login-checkbox' }),
+    });
+    expect(second.status).toBe(200);
+    const rows = await db.prepare('SELECT * FROM "termsAcceptance"').all();
+    expect(rows.results).toHaveLength(1);
+  });
+
+  it('scopes terms acceptance evidence to each authenticated user', async () => {
+    const signInA = await signInWithOtp('terms-owner-a@example.com');
+    const signInB = await signInWithOtp('terms-owner-b@example.com');
+    const [a, b] = (await Promise.all([signInA.json(), signInB.json()])) as Array<{
+      token: string;
+      user: { id: string };
+    }>;
+
+    const recordA = await request('/api/v1/auth/terms-acceptance', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...bearerHeaders(a.token) },
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'web-login-checkbox' }),
+    });
+    expect(recordA.status).toBe(200);
+    const bodyA = (await recordA.json()) as { acceptance: { userId: string } };
+    expect(bodyA.acceptance.userId).toBe(a.user.id);
+
+    const recordB = await request('/api/v1/auth/terms-acceptance', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...bearerHeaders(b.token) },
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'different-evidence' }),
+    });
+    expect(recordB.status).toBe(200);
+    const bodyB = (await recordB.json()) as { acceptance: { userId: string; evidence: string } };
+    expect(bodyB.acceptance.userId).toBe(b.user.id);
+    expect(bodyB.acceptance.evidence).toBe('different-evidence');
+
+    const rows = (await db.prepare('SELECT * FROM "termsAcceptance"').all()).results as Array<{
+      userId: string;
+      evidence: string;
+    }>;
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.userId === a.user.id)?.evidence).toBe('web-login-checkbox');
+    expect(rows.find((row) => row.userId === b.user.id)?.evidence).toBe('different-evidence');
+  });
+
+  it('rejects invalid or unauthenticated terms acceptance requests', async () => {
+    const noAuth = await request('/api/v1/auth/terms-acceptance', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'web-login-checkbox' }),
+    });
+    expect(noAuth.status).toBe(401);
+
+    const signIn = await signInWithOtp('terms-invalid@example.com');
+    const token = ((await signIn.json()) as { token: string }).token;
+    const invalid = await request('/api/v1/auth/terms-acceptance', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...bearerHeaders(token) },
+      body: JSON.stringify({ termsVersion: '', evidence: '' }),
+    });
+    expect(invalid.status).toBe(400);
+    expect((await invalid.json()).error.code).toBe('VALIDATION_ERROR');
   });
 });
