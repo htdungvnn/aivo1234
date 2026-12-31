@@ -9,7 +9,7 @@ export default defineConfig({
     env: {
       DB: bindings.d1({ name: 'aivo-db', id: '81d02fe0-4655-41ae-998c-d8fb805916a9' }),
       EMAIL: bindings.sendEmail({
-        allowedSenderAddresses: ['noreply@aivo.app'],
+        allowedSenderAddresses: ['noreply@aivo.website'],
       }),
     }
   }

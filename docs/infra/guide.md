@@ -43,28 +43,35 @@ printf '%s' '<value>' | pnpm --filter api exec cf workers secrets update <NAME> 
 | `BETTER_AUTH_SECRET` | Có | Chuỗi ngẫu nhiên ≥ 32 ký tự; giữ nguyên khi deploy lại để không vô hiệu hóa session |
 | `BETTER_AUTH_URL` | Có | `https://api.aivo.website` — base URL của Better Auth |
 | `ALLOWED_ORIGINS` | Có | `https://aivo.website,https://api.aivo.website,exp://localhost:8081` — danh sách origin được phép (CORS + `trustedOrigins`) |
-| `AUTH_FROM_EMAIL` | Có | Địa chỉ gửi email được phép của Cloudflare Email Sending (`noreply@aivo.app`) |
-| `EMAIL_FROM` | Không | Mặc định `noreply@aivo.app` trong `apps/api/src/auth/config.ts` |
+| `AUTH_FROM_EMAIL` | Có | Địa chỉ gửi email đã được phép của Cloudflare Email Sending (`noreply@aivo.website`, thuộc sending domain `aivo.website`) |
+| `EMAIL_FROM` | Không | Mặc định `noreply@aivo.website` trong `apps/api/src/auth/config.ts` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tùy chọn | Để trống sẽ tắt Google OAuth |
 | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | Tùy chọn | Để trống sẽ tắt Facebook OAuth |
 | `WEB_APP_URL`, `MOBILE_APP_SCHEME` | Tùy chọn | URL/Link đích dùng bởi các luồng xác thực (không đọc trực tiếp trong bundle hiện tại, giữ lại cho cấu hình môi trường) |
 
-> **Lưu ý secret & email**: Cloudflare `send_email` binding chỉ gửi được từ địa chỉ đã xác thực trong Email Sending (`noreply@aivo.app`). Nếu `POST /api/v1/auth/otp/send` trả `OTP_DELIVERY_FAILED`, kiểm tra địa chỉ gửi, DNS/DKIM/SPF/DMARC của `aivo.website` và trạng thái Email Sending trong dashboard.
+> **Lưu ý secret & email**: Cloudflare `send_email` binding chỉ gửi được từ địa chỉ được phép trong `allowedSenderAddresses` (`noreply@aivo.website`). Nếu `POST /api/v1/auth/otp/send` trả `OTP_DELIVERY_FAILED`, kiểm tra địa chỉ gửi, DNS/DKIM/SPF/DMARC của `aivo.website` và trạng thái Email Sending trong dashboard.
 
 ### 3.2. Local development
 
+Từ root monorepo:
+
 ```bash
-cp apps/api/.dev.vars.example apps/api/.dev.vars
-# Điền BETTER_AUTH_SECRET, BETTER_AUTH_URL=http://localhost:8787,
-# ALLOWED_ORIGINS=http://localhost:5173,exp://localhost:8081
-pnpm --filter api dev
+pnpm dev
 ```
 
-Không commit `apps/api/.dev.vars` hay bất kỳ file chứa secret thật.
+`pnpm dev` tự tạo các file env local từ `*.example` (nếu chưa có), sinh `BETTER_AUTH_SECRET` cho `apps/api/.env.local`, áp dụng D1 migration local lần đầu, đóng process đang chiếm đúng port API/Web đã cấu hình rồi chạy `turbo run dev`. Dùng `pnpm dev:local-env` nếu chỉ muốn chuẩn bị env + migration.
+
+| App | File env local | Biến | Mặc định |
+| --- | --- | --- | --- |
+| API | `apps/api/.env.local` | `AIVO_API_PORT`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ALLOWED_ORIGINS`, `EMAIL_FROM` | `8787`, `http://localhost:8787` |
+| Web | `apps/web/.env.local` | `AIVO_WEB_PORT`, `VITE_API_PROXY_TARGET` | `5173`, `http://localhost:8787` |
+| Mobile | `apps/mobile/.env` | `EXPO_PUBLIC_API_URL` | production `https://api.aivo.website` |
+
+Cloudflare Vite plugin tự đọc `apps/api/.env.local`; web proxy `/api` tới `VITE_API_PROXY_TARGET`. Không commit file env local hay secret thật.
 
 ### 3.3. Mobile & Web
 
-- Mobile (`apps/mobile/src/lib/auth.ts`): `EXPO_PUBLIC_API_URL` mặc định `https://api.aivo.website`; Better Auth dùng `${API_BASE_URL}/api`.
+- Mobile (`apps/mobile/src/lib/auth.ts`): mặc định gọi auth qua `https://api.aivo.website` (`${EXPO_PUBLIC_API_URL}/api`). Để dùng API local khi chạy `pnpm dev`, đặt `EXPO_PUBLIC_API_URL=http://localhost:8787` (simulator) hoặc IP LAN của máy (thiết bị thật) trong `apps/mobile/.env`, rồi restart Expo.
 - Web (`apps/web/src/lib/auth.ts`): auth client cùng origin `/api/auth`, Vite proxy tới API trong dev. Khi deploy lên `aivo.website`, frontend gọi `https://aivo.website/api/auth/*` — cần route/rewrite `/api/*` tới `api` Worker nếu dùng auth trên web (hiện tại chưa cấu hình route này).
 
 ## 4. D1 database & migrations

@@ -30,7 +30,7 @@ export function createAuthConfig(env: ApiEnv, defaultBaseURL?: string): AuthRunt
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL ?? defaultBaseURL,
     allowedOrigins: origins,
-    emailFrom: env.EMAIL_FROM ?? 'noreply@aivo.app',
+    emailFrom: env.EMAIL_FROM ?? 'noreply@aivo.website',
     google:
       env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
         ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }

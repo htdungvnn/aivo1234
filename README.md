@@ -58,32 +58,33 @@ From the monorepo root:
 
 ```bash
 pnpm install
+cp apps/api/.env.local.example apps/api/.env.local
+cp apps/web/.env.local.example apps/web/.env.local
+cp apps/mobile/.env.example apps/mobile/.env
 ```
 
-Inspect root and app `package.json` scripts before running development servers. The API setup guide documents:
+`pnpm dev` starts API, Web and Mobile together. It automatically creates missing local env files from `*.example`, generates a local `BETTER_AUTH_SECRET`, applies local D1 migrations on the first API setup, and stops any process listening on the configured API/Web ports before starting. Use `pnpm dev:local-env` to run only the local env + migration setup.
 
-```bash
-cp apps/api/.dev.vars.example apps/api/.dev.vars
-pnpm --filter api dev
-```
+Local defaults (change them in the `.env.local` / `.env` files if needed):
 
-Example **local-only** API configuration:
+| App | Env file | Variables | Default |
+|---|---|---|---|
+| API | `apps/api/.env.local` | `AIVO_API_PORT`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ALLOWED_ORIGINS`, `EMAIL_FROM` | `8787` |
+| Web | `apps/web/.env.local` | `AIVO_WEB_PORT`, `VITE_API_PROXY_TARGET` | `5173`, `http://localhost:8787` |
+| Mobile | `apps/mobile/.env` | `EXPO_PUBLIC_API_URL` | production default (`https://api.aivo.website`) |
+
+The Cloudflare Vite plugin loads `apps/api/.env.local` directly; `apps/web/vite.config.ts` proxies `/api` to `VITE_API_PROXY_TARGET`. Keep both API/Web ports and the proxy target consistent.
+
+**Mobile auth target:** by default (`apps/mobile/.env` without `EXPO_PUBLIC_API_URL`) the mobile app calls `https://api.aivo.website`. To point mobile at local API during development, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` and restart Expo:
 
 ```dotenv
-BETTER_AUTH_SECRET=<generate-a-unique-random-secret-at-least-32-characters>
-BETTER_AUTH_URL=http://localhost:8787
-ALLOWED_ORIGINS=http://localhost:5173,exp://localhost:8081
+# Simulator on the same machine
+EXPO_PUBLIC_API_URL=http://localhost:8787
+# Physical device: use your machine's LAN IP instead of localhost
+# EXPO_PUBLIC_API_URL=http://192.168.x.x:8787
 ```
 
-Do not commit `apps/api/.dev.vars` or any actual credentials.
-
-For mobile development, configure `apps/mobile/.env` if needed:
-
-```dotenv
-EXPO_PUBLIC_API_URL=https://api.aivo.website
-```
-
-`EXPO_PUBLIC_*` values are visible in the compiled app and must never contain secrets.
+`EXPO_PUBLIC_*` values are visible in the compiled app and must never contain secrets. Local env files (`*.env.local`, `apps/mobile/.env`) are gitignored; never commit generated secrets.
 
 ## Environments and services
 
@@ -103,7 +104,7 @@ EXPO_PUBLIC_API_URL=https://api.aivo.website
 | `BETTER_AUTH_URL` | Better Auth base URL | `https://api.aivo.website` in production |
 | `ALLOWED_ORIGINS` | CORS/trusted origins | Text configuration; exact origin list |
 | `AUTH_FROM_EMAIL` | Verified sender for OTP | Must be configured and authorized by email provider |
-| `EMAIL_FROM` | Optional sender override | Guide documents default `noreply@aivo.app`; verify domain ownership and sender status |
+| `EMAIL_FROM` | Optional sender override | Guide documents default `noreply@aivo.website`; verify domain ownership and sender status |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional Google OAuth | Secret for client secret |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Optional Facebook OAuth | Secret for client secret |
 | `WEB_APP_URL` / `MOBILE_APP_SCHEME` | Optional auth redirect destinations | Verify actual use before setting |
@@ -114,7 +115,7 @@ The supplied guide documents the production allowed origins as:
 https://aivo.website,https://api.aivo.website,exp://localhost:8081
 ```
 
-**Note:** `noreply@aivo.app` is a documented configuration value, not proof that the address/domain is verified or currently usable.
+**Note:** `noreply@aivo.website` is the configured allowed sender on the `aivo.website` sending domain; verify sender status before production use.
 
 ### Where to configure values
 

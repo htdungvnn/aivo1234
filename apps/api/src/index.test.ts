@@ -55,9 +55,9 @@ async function workerOptions() {
             BETTER_AUTH_SECRET: { type: 'json' as const, value: testSecret },
             BETTER_AUTH_URL: { type: 'json' as const, value: 'https://api.aivo.test' },
             ALLOWED_ORIGINS: { type: 'json' as const, value: 'https://aivo.app' },
-            EMAIL_FROM: { type: 'json' as const, value: 'noreply@aivo.app' },
+            EMAIL_FROM: { type: 'json' as const, value: 'noreply@aivo.website' },
             DB: { type: 'd1' as const, name: 'aivo-auth-test' },
-            EMAIL: { type: 'send-email' as const, allowedSenderAddresses: ['noreply@aivo.app'] },
+            EMAIL: { type: 'send-email' as const, allowedSenderAddresses: ['noreply@aivo.website'] },
           },
         },
       },
@@ -189,7 +189,7 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
     const emails = await sentEmails();
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({
-      from: 'noreply@aivo.app',
+      from: 'noreply@aivo.website',
       to: ['new-user@example.com'],
     });
     expect(await latestOtp('new-user@example.com')).toMatch(/^\d{6}$/);
