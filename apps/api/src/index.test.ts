@@ -156,7 +156,11 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
   beforeAll(async () => {
     mf = await startMiniflare();
     db = await mf.getD1Database('DB', 'api');
-    for (const file of ['migrations/0001_better_auth.sql', 'migrations/0002_terms_acceptance.sql']) {
+    for (const file of [
+      'migrations/0001_better_auth.sql',
+      'migrations/0002_terms_acceptance.sql',
+      'migrations/0003_meal.sql',
+    ]) {
       const schema = await fs.readFile(file, 'utf8');
       const statements = schema
         .replace(/--[^\n]*/g, '')

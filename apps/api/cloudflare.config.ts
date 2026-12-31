@@ -11,6 +11,7 @@ export default defineConfig({
       EMAIL: bindings.sendEmail({
         allowedSenderAddresses: ['noreply@aivo.website'],
       }),
+      AI: bindings.ai(),
       BETTER_AUTH_SECRET: bindings.secret(),
       BETTER_AUTH_URL: bindings.text('http://localhost:8787'),
       ALLOWED_ORIGINS: bindings.text('http://localhost:5173,http://localhost:5174,exp://localhost:8081'),

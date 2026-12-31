@@ -7,6 +7,7 @@ import { createAuthConfig } from './auth/config.ts';
 import { createAuth } from './auth/index.ts';
 import { authErrorResponse, mapBetterAuthError, resolveSession, toPublicUser, toSessionInfo } from './auth/session.ts';
 import type { ApiEnv } from './env.ts';
+import { mealRoutes } from './meal/routes.ts';
 import { openApiSpec } from './openapi.ts';
 
 type AuthInstance = ReturnType<typeof createAuth>;
@@ -74,7 +75,7 @@ export function createApp(env: ApiEnv, defaultBaseURL?: string) {
       },
       credentials: true,
       allowHeaders: ['Content-Type', 'Authorization'],
-      allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       exposeHeaders: ['set-auth-token'],
     }),
   );
@@ -282,6 +283,8 @@ export function createApp(env: ApiEnv, defaultBaseURL?: string) {
       return mapBetterAuthError(error);
     }
   });
+
+  app.route('/api/v1', mealRoutes);
 
   app.get('/', (c) => c.text('AIVO API'));
   app.get('/openapi.json', (c) => c.json(openApiSpec));

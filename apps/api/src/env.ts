@@ -10,6 +10,7 @@ export interface EmailSendBinding {
 export interface ApiEnv {
   DB: D1Database;
   EMAIL: EmailSendBinding;
+  AI?: Ai;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL?: string;
   ALLOWED_ORIGINS?: string;

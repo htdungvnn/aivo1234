@@ -1,8 +1,11 @@
 # AIVO Meal Plan: Mobile-First Feature Design
 
-@Stitch mobile UI :
+**Tài liệu này là đặc tả chính thức cho tính năng Meal của AIVO** (tênfile liên quan: `docs/features/nutrion.md`; lệnh `/build-feature docs/meal.md` được hiểu là tính năng này).
+
+@Stitch mobile UI (approved source of truth):
 https://stitch.google.com/projects/15267765262943648802?node-id=ece8ffb8baa2443a86da095256550881
-**mobile first
+
+**Mobile first**
 
 Mình sẽ lấy HTML bạn cung cấp làm **UI source of truth** cho tính năng Meal Plan của AIVO.
 
@@ -333,3 +336,89 @@ Chỉ điều chỉnh ba điểm về chức năng:
 Như vậy, AIVO có thể phát triển Meal Plan theo hướng Mobile First mà không cần thiết kế lại giao diện.
 
 **Tóm tắt thay đổi:** Mình giữ nguyên bố cục và design tokens, chuyển các thành phần thành React Native screens, đồng thời bổ sung logic dữ liệu để AI analysis, meal planning và nutrition tracking hoạt động nhất quán.
+
+---
+
+## 10. Approved Decisions (2026-12-31)
+
+Các quyết định đã được xác nhận; không mở lại khi triển khai.
+
+| Quyết định | Lựa chọn |
+| --- | --- |
+| Phạm vi | Triển khai toàn bộ Phase 1–5: Mobile UI, Meal Plan/Meal Log CRUD, Camera + AI Food Analysis, Confirm/Adjust/Quick Search |
+| AI Food Analysis | Thêm binding `AI` (Cloudflare Workers AI) vào `apps/api/cloudflare.config.ts`, gọi vision model `@cf/meta/llama-3.2-11b-vision-instruct`; validate structured output bằng Zod; trả `503 AI_UNAVAILABLE` nếu binding/model chưa sẵn sàng |
+| Ảnh món ăn | Không lưu ảnh, không thêm R2; `imageUrl` trong `AIFoodAnalysis` là data URI tạm thời trong phiên client để preview, không lưu trên server. Giới hạn upload: JPEG/PNG/WebP, tối đa 4 MB (~5.5 MB base64) |
+| Nutrition targets | Hằng số mặc định: `2100 kcal`, protein `150g`, carbs `210g`, fat `65g` (khớp Stitch). Chưa có cấu hình/profile người dùng |
+| Quick Search | Food catalog tĩnh trong `@aivo/contracts`, tìm kiếm/filter server-side theo tên (case-insensitive) |
+
+### API Contracts (bổ sung, tất cả `/api/v1/*` bắt buộc Better Auth)
+
+| Method | Endpoint | Mô tả |
+| --- | --- | --- |
+| GET | `/api/v1/nutrition/day?date=YYYY-MM-DD` | Nutrition summary + meal plans + meal logs + pending AI analyses trong ngày (mặc định hôm nay theo UTC) |
+| GET | `/api/v1/meals/plans?date=YYYY-MM-DD` | Meal plans theo ngày |
+| PATCH | `/api/v1/meals/plans/:id` | Cập nhật `{ status: "planned" \| "skipped" }` |
+| POST | `/api/v1/meals/analyze` | `{ imageBase64, mealType? }` → `AIFoodAnalysis` (`status: "pending"`, `id`, `foods`, `nutrition`, `mealType`) |
+| POST | `/api/v1/meals/logs` | Confirm & Log: `{ analysisId?, mealType, name, calories, proteinGrams, carbsGrams, fatGrams, loggedAt? }` → `MealLog`; nếu có `analysisId` thì analysis chuyển `confirmed` và chỉ tạo 1 log (idempotent) |
+| PATCH | `/api/v1/meals/logs/:id` | Chỉnh sửa Meal Log |
+| DELETE | `/api/v1/meals/logs/:id` | Xóa Meal Log |
+| GET | `/api/v1/meals/search?q=...` | Tìm món trong food catalog |
+
+### Shared Contract Types (`packages/contracts/src/meal.ts`)
+
+```ts
+type MealType = "breakfast" | "lunch" | "dinner" | "snack";
+type MealStatus = "planned" | "logged" | "skipped";
+type AnalysisStatus = "pending" | "confirmed";
+
+interface NutritionTotals { calories: number; proteinGrams: number; carbsGrams: number; fatGrams: number; }
+interface MealPlan { id: string; userId: string; date: string; mealType: MealType; status: MealStatus; name: string; nutrition: NutritionTotals; }
+interface MealLog { id: string; userId: string; date: string; mealType: MealType; name: string; nutrition: NutritionTotals; loggedAt: string; analysisId: string | null; }
+interface AIFoodAnalysis { id: string; userId: string; date: string; mealType: MealType; foods: { name: string; estimatedGrams: number }[]; nutrition: NutritionTotals; status: AnalysisStatus; }
+interface NutritionDayResponse { date: string; targets: NutritionTotals; consumed: NutritionTotals; remainingCalories: number; calorieProgress: number; plans: MealPlan[]; logs: MealLog[]; pendingAnalyses: AIFoodAnalysis[]; }
+interface FoodCatalogItem { id: string; name: string; servingLabel: string; nutrition: NutritionTotals; }
+```
+
+### Deterministic Nutrition Rules
+
+- Mọi phép tính nằm ở `@aivo/contracts` (pure functions), không nằm trong prompt AI.
+- `consumed = sum(mealLogs[nutrition])` — chỉ Meal Log đã lưu mới tính.
+- `remainingCalories = targets.calories - consumed.calories` (âm khi vượt mục tiêu).
+- `calorieProgress = Math.min(consumed.calories / targets.calories, 1)`; macro progress tương tự, clamp `[0, 1]`.
+- Khi `remainingCalories < 0`, UI hiển thị `{abs(remaining)} kcal over`.
+- Mọi số calories/macro là số nguyên không âm; từ chối `calories > 10000` hoặc macro `> 1000`.
+- AI analysis có `status: "pending"` không bao giờ nằm trong `consumed`; chỉ sau `POST /api/v1/meals/logs` thành công mới tính.
+- Confirm & Log chống duplicate: trong D1 transaction, chỉ chuyển `pending → confirmed` nếu `changes === 1`; nếu đã confirmed thì trả `409 CONFLICT` kèm `analysisId`, không tạo log thứ hai.
+- Mọi query D1 đều lọc theo `userId` từ session (không tin client); PATCH/DELETE trả `404 NOT_FOUND` nếu không thuộc user hiện tại.
+- `date` format `YYYY-MM-DD`, lưu theo UTC; mặc định ngày hiện tại nếu không truyền.
+
+### Mobile UI Scope (theo approved Stitch screen)
+
+- Route chính: `/meal-plan` (tab Meal Plan) gồm `MealHeader`, `NutritionSummary`, `MacroProgress`, `AIFoodAnalysisCard`, `TodayMealPlan`, `MealLogFAB` (chỉ **Scan Food** + **Quick Search**, **không Voice Log**).
+- Sub-routes: `/meal/scan`, `/meal/analysis`, `/meal/search`, `/meal/[id]`.
+- FAB nằm phía trên Bottom Navigation và không che navbar.
+- Giữ nguyên design tokens trong `AivoColors` và layout dark theme; dùng Material Symbols font có sẵn.
+- Hiển thị đầy đủ loading, empty, error, retry, offline states; không giả lập AI result hay lưu thành công khi API lỗi.
+- Không triển khai UI Web trong giai đoạn này (Web dùng lại API/contracts khi cần).
+
+### Explicit Exclusions
+
+- Không voice logging.
+- Không R2/image persistence; không lưu ảnh food trên server.
+- Không user-editable calorie/macro targets, không Health Dashboard/AI Coach/Daily Plan UI.
+- Không thay đổi Better Auth, migrations cũ, hoặc đẩy production migration/deploy khi chưa có authorization.
+
+### Acceptance Criteria & Test Plan
+
+1. `packages/contracts`: schema validation chặn macro âm, calories quá lớn, date sai định dạng; pure nutrition calculation đúng ví dụ spec (`1450/2100`, `650 kcal left`, vượt mục tiêu hiển thị over); food catalog search case-insensitive.
+2. `apps/api` integration tests (Miniflare + D1, migration `0003_meal.sql`):
+   - Unauthenticated → 401 cho mọi endpoint meal.
+   - User A không đọc/sửa/xóa được plan, log, analysis của User B (ownership).
+   - Chỉ Meal Log tính vào `consumed`; planned/skipped/pending AI analysis không tính.
+   - Confirm & Log với cùng `analysisId` chỉ tạo 1 log, lần 2 → 409.
+   - PATCH plan `planned ↔ skipped`, PATCH/DELETE log cập nhật đúng summary.
+   - `/api/v1/meals/analyze` trả 503 khi `AI` binding không cấu hình; khi AI trả JSON hợp lệ thì lưu `pending` analysis; khi AI trả malformed JSON thì trả lỗi mà không lưu analysis.
+   - `/api/v1/meals/search` trả đúng catalog items.
+3. `apps/mobile`: `check-types`, `lint` pass; màn hình Meal Plan render đúng cấu trúc Stitch với dữ liệu từ API, FAB có 2 option, không Voice Log, xử lý loading/empty/error, camera permissions bị từ chối vẫn cho chọn ảnh từ thư viện.
+4. OpenAPI spec bổ sung đầy đủ endpoints meal/nutrition.
+5. Chạy `pnpm --filter @aivo/contracts test`, `pnpm --filter api exec vitest run` (sau `pnpm --filter api build`), `pnpm --filter api check-types`, `pnpm --filter mobile check-types`, `pnpm lint`.
