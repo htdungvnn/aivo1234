@@ -1,11 +1,10 @@
-import { useI18n } from './lib/i18n-context.ts';
-import { LocaleSwitcher } from './components/locale-switcher.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { POLICY_ROUTES, type PublicUser } from '@aivo/contracts';
 import { fetchCurrentUser, signOut } from './lib/auth.ts';
 import { viewFromPathname, type PolicyView as View } from './lib/policy-routing.ts';
 import { LandingPage } from './pages/landing-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
+import { DashboardPage } from './pages/dashboard-page.tsx';
 import { FaqPage } from './pages/faq-page.tsx';
 import { SupportPage } from './pages/support-page.tsx';
 import { PrivacyPolicyPage } from './pages/privacy-policy-page.tsx';
@@ -18,7 +17,6 @@ type SessionState =
   | { kind: 'unavailable' };
 
 export function App() {
-  const { t } = useI18n();
   const [view, setView] = useState<View>(() => viewFromPathname(window.location.pathname));
   const [session, setSession] = useState<SessionState>({ kind: 'loading' });
 
@@ -35,9 +33,13 @@ export function App() {
         if (!active) return;
         const next: SessionState = user ? { kind: 'signed-in', user } : { kind: 'signed-out' };
         setSession(next);
-        if (user && window.location.pathname === '/login') {
-          window.history.replaceState(null, '', '/');
-          setView('landing');
+        const pathname = window.location.pathname;
+        if (user && pathname === '/login') {
+          window.history.replaceState(null, '', '/dashboard');
+          setView('dashboard');
+        } else if (!user && pathname === '/dashboard') {
+          window.history.replaceState(null, '', '/login');
+          setView('login');
         }
       })
       .catch(() => {
@@ -61,8 +63,8 @@ export function App() {
 
   const handleSignedIn = useCallback((user: PublicUser) => {
     setSession({ kind: 'signed-in', user });
-    setView('landing');
-    window.history.pushState(null, '', '/');
+    setView('dashboard');
+    window.history.pushState(null, '', '/dashboard');
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -72,8 +74,8 @@ export function App() {
       // Clear local state even if revocation fails; server session will expire.
     }
     setSession({ kind: 'signed-out' });
-    setView('landing');
-    window.history.pushState(null, '', '/');
+    setView('login');
+    window.history.pushState(null, '', '/login');
   }, []);
 
   if (view === 'faq') return <FaqPage />;
@@ -85,26 +87,19 @@ export function App() {
     return <LoginPage onSignedIn={handleSignedIn} />;
   }
 
-  if (view === 'signed-in' && session.kind === 'signed-in') {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#111317] px-6 text-[#e2e2e6]">
-        <div className="w-full max-w-md rounded-xl border border-[#333538] bg-[#1a1c1f] p-8 text-center">
-          <div className="mb-6 flex justify-center">
-            <LocaleSwitcher className="border-[#333538] bg-[#0c0e11]" />
-          </div>
-          <img src="/aivo-logo.svg" alt="AIVO" className="mx-auto mb-6 h-12 w-auto" />
-          <h1 className="font-display text-2xl font-bold">{t('mobile.signedInToAivo')}</h1>
-          <p className="mt-2 text-sm text-[#e2bfb0]">{session.user.email}</p>
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            className="mt-6 w-full rounded-lg bg-[#ff6b00] px-4 py-3 text-sm font-semibold text-[#572000] hover:bg-[#ffb693]"
-          >
-            {t('mobile.signOut')}
-          </button>
+  if (view === 'dashboard') {
+    if (session.kind === 'loading') {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#111317] text-[#e2bfb0]">
+          Loading...
         </div>
-      </div>
-    );
+      );
+    }
+    if (session.kind === 'signed-in') {
+      return <DashboardPage user={session.user} onSignOut={handleSignOut} />;
+    }
+    window.history.replaceState(null, '', '/login');
+    return <LoginPage onSignedIn={handleSignedIn} />;
   }
 
   return (

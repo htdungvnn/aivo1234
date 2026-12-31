@@ -96,7 +96,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const handleSocial = useCallback(async (provider: OAuthProvider) => {
     setStatus({ kind: 'loading' });
     try {
-      await authClient.signIn.social({ provider, callbackURL: window.location.origin });
+      await authClient.signIn.social({ provider, callbackURL: `${window.location.origin}/dashboard` });
     } catch (error) {
       setStatus({
         kind: 'error',
