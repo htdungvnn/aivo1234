@@ -142,5 +142,8 @@ Thumbs.db
 # ==========================================
 
 .cursor
-
 .superpowers
+.pnpm-store
+.stitch-export
+.playwright-mcp
+docs/superpowers

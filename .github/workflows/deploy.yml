@@ -1,0 +1,159 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build API Worker
+        run: pnpm --filter api build
+
+      - name: Prepare web static assets Worker
+        run: |
+          pnpm --filter web build
+          pnpm --filter web exec cf deploy ./dist --dry-run
+
+      - name: Upload API build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-build
+          path: apps/api/.cloudflare/output
+          retention-days: 1
+
+      - name: Upload web build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: apps/web/.cloudflare/output
+          retention-days: 1
+
+  deploy-api:
+    name: Deploy API Worker
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production-api
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore API build output
+        uses: actions/download-artifact@v4
+        with:
+          name: api-build
+          path: apps/api/.cloudflare/output
+
+      - name: Apply D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm --filter api exec cf d1 migrations apply "$D1_DATABASE_ID" < /dev/null
+
+      - name: Deploy API Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm --filter api exec cf deploy --prebuilt
+
+      - name: Sync API secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
+          ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          FACEBOOK_CLIENT_ID: ${{ vars.FACEBOOK_CLIENT_ID }}
+          FACEBOOK_CLIENT_SECRET: ${{ secrets.FACEBOOK_CLIENT_SECRET }}
+          AUTH_FROM_EMAIL: ${{ vars.AUTH_FROM_EMAIL }}
+        run: |
+          set -euo pipefail
+          for name in BETTER_AUTH_SECRET BETTER_AUTH_URL ALLOWED_ORIGINS EMAIL_FROM GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET FACEBOOK_CLIENT_ID FACEBOOK_CLIENT_SECRET; do
+            value="${!name:-}"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | pnpm --filter api exec cf workers secrets update "$name" --worker api --type secret_text > /dev/null
+            fi
+          done
+
+  deploy-web:
+    name: Deploy web assets Worker
+    needs: [build, deploy-api]
+    runs-on: ubuntu-latest
+    environment: production-web
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore web build output
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: apps/web/.cloudflare/output
+
+      - name: Deploy web Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm --filter web exec cf deploy --prebuilt

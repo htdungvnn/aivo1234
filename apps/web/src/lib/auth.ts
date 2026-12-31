@@ -1,0 +1,90 @@
+import { createAuthClient } from 'better-auth/react';
+import { emailOTPClient } from 'better-auth/client/plugins';
+import { z } from 'zod';
+import {
+  currentUserResponseSchema,
+  emailSchema,
+  listSessionsResponseSchema,
+  recordTermsAcceptanceResponseSchema,
+  TERMS_ACCEPTANCE_EVIDENCE,
+  TERMS_VERSION,
+  verifyOtpRequestSchema,
+} from '@aivo/contracts';
+
+// Same-origin web client: omit baseURL so Better Auth resolves /api/auth
+// from window.location.origin (proxied to the API by Vite in development).
+export const authClient = createAuthClient({
+  plugins: [emailOTPClient()],
+});
+
+export type WebAuthUser = z.infer<typeof currentUserResponseSchema>['user'];
+
+export async function fetchCurrentUser(): Promise<WebAuthUser | null> {
+  const response = await fetch('/api/v1/auth/me', { credentials: 'include', cache: 'no-store' });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error('Unable to check session');
+  const data = await response.json();
+  return currentUserResponseSchema.parse(data).user;
+}
+
+export async function sendSignInOtp(email: string): Promise<void> {
+  const response = await fetch('/api/v1/auth/otp/send', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: emailSchema.parse(email) }),
+  });
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new Error(data?.error?.message ?? 'Unable to send verification code');
+  }
+}
+
+export async function recordTermsAcceptance(termsVersion = TERMS_VERSION): Promise<void> {
+  const response = await fetch('/api/v1/auth/terms-acceptance', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ termsVersion, evidence: TERMS_ACCEPTANCE_EVIDENCE }),
+  });
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new Error(data?.error?.message ?? 'Unable to record Terms acceptance');
+  }
+  recordTermsAcceptanceResponseSchema.parse(await response.json());
+}
+
+export async function verifySignInOtp(email: string, otp: string, termsAccepted = false): Promise<WebAuthUser> {
+  if (!termsAccepted) {
+    throw new Error('Please accept the Terms of Service before signing in');
+  }
+  const body = verifyOtpRequestSchema.parse({ email, otp });
+  const response = await fetch('/api/v1/auth/otp/verify', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new Error(data?.error?.message ?? 'Invalid or expired code');
+  }
+  const data = (await response.json()) as { user: unknown };
+  const user = currentUserResponseSchema.shape.user.parse(data.user);
+  await recordTermsAcceptance();
+  return user;
+}
+
+export async function signOut(): Promise<void> {
+  const response = await fetch('/api/v1/auth/logout', {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!response.ok) throw new Error('Unable to sign out');
+}
+
+export async function listWebSessions() {
+  const response = await fetch('/api/v1/auth/sessions', { credentials: 'include', cache: 'no-store' });
+  if (!response.ok) throw new Error('Unable to load sessions');
+  return listSessionsResponseSchema.parse(await response.json()).sessions;
+}

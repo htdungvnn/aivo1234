@@ -1,0 +1,67 @@
+name: Mobile Cloud Build (Expo)
+
+# Builds on Expo Cloud only. No App Store, TestFlight, or Google Play submission.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Build platform"
+        required: true
+        type: choice
+        options: [all, android, ios]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aivo-expo-preview-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  expo-preview:
+    name: Expo preview (${{ inputs.platform }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate Expo prerequisites
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$EXPO_TOKEN" || { echo 'Missing EXPO_TOKEN repository secret'; exit 1; }
+          test -f apps/mobile/eas.json || { echo 'Missing apps/mobile/eas.json'; exit 1; }
+          node -e 'const p=require("./apps/mobile/eas.json"); if(!p.build?.preview) process.exit(1); if(p.build.preview.android?.buildType!=="apk" || p.build.preview.ios?.simulator!==true) {console.error("preview must specify android.buildType=apk and ios.simulator=true"); process.exit(1)}'
+
+      - name: Setup EAS CLI
+        uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: pnpm
+
+      - name: Build and upload to Expo Cloud
+        working-directory: apps/mobile
+        run: eas build --platform "${{ inputs.platform }}" --profile preview --non-interactive --wait
+
+      - name: Show latest Expo builds
+        if: always()
+        working-directory: apps/mobile
+        run: eas build:list --limit 5 --non-interactive || true
