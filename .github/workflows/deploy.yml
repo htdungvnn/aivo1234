@@ -44,14 +44,14 @@ jobs:
           pnpm --filter web exec cf deploy ./dist --dry-run
 
       - name: Upload API build output
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: api-build
           path: apps/api/.cloudflare/output
           retention-days: 1
 
       - name: Upload web build output
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: web-build
           path: apps/web/.cloudflare/output
