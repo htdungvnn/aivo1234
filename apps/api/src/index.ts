@@ -84,7 +84,7 @@ export function createApp(env: ApiEnv, defaultBaseURL?: string) {
   app.get('/api/v1/auth/me', async (c) => {
     const session = await resolveSession(c.get('auth'), c.req.raw.headers);
     if (!session) return authErrorResponse('UNAUTHENTICATED', 'Authentication required', 401);
-    return c.json({ user: session.user });
+    return c.json({ user: session.user, token: session.session.token });
   });
 
   app.get('/api/v1/auth/sessions', async (c) => {

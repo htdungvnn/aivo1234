@@ -42,16 +42,23 @@ export async function clearSessionToken(): Promise<void> {
 }
 
 export async function fetchCurrentUser(): Promise<MobileAuthUser | null> {
-  const token = await getStoredSessionToken();
   const headers: Record<string, string> = {};
+  const token = await getStoredSessionToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const cookie = await authClient.getCookie();
   if (cookie) headers.Cookie = cookie;
+  if (!token && !cookie) return null;
 
   const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, { headers, cache: 'no-store' });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error('Unable to check session');
-  return currentUserResponseSchema.parse(await response.json()).user;
+
+  const data = currentUserResponseSchema.parse(await response.json());
+  // Social sign-in stores a Better Auth cookie in SecureStore; also persist the
+  // bearer token returned by /me so all API calls work consistently.
+  if (data.token) await storeSessionToken(data.token);
+
+  return data.user;
 }
 
 export async function sendSignInOtp(email: string): Promise<void> {

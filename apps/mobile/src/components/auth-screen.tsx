@@ -71,12 +71,19 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
     setStatus({ kind: 'loading' });
     try {
       await signInWithSocial(provider);
+      const user = await fetchCurrentUser();
+      if (!user) {
+        setStatus({ kind: 'error', message: t('mobile.signInUnavailable') });
+        return;
+      }
+      setStatus({ kind: 'idle' });
+      onSignedIn(user);
     } catch (error) {
       setStatus({ kind: 'error', message: error instanceof Error ? error.message : t('mobile.signInUnavailable') });
     } finally {
       setStatus((current) => (current.kind === 'loading' ? { kind: 'idle' } : current));
     }
-  }, []);
+  }, [onSignedIn, t]);
 
   return (
     <KeyboardAvoidingView
