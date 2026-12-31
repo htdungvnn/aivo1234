@@ -1,24 +1,26 @@
-import { SUPPORT_CATEGORIES, SUPPORT_EMAIL, SUPPORT_NOTICES } from '@aivo/contracts';
+import { SUPPORT_EMAIL } from '@aivo/contracts';
 import { PolicyPageShell } from '../components/policy-notices.tsx';
+import { useI18n } from '../lib/i18n-context.ts';
 
 export function SupportPage() {
+  const { t, policy } = useI18n();
   return (
     <PolicyPageShell
-      title="How Can We Help?"
-      subtitle="Get help with your account, workouts, nutrition tracking, and subscriptions."
+      title={t('common.support')}
+      subtitle={t('policy.subtitle.support')}
     >
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold text-white">Support categories</h2>
+        <h2 className="text-xl font-semibold text-white">{t('policy.supportCategories')}</h2>
         <div className="overflow-hidden rounded-lg border border-[#333538]">
           <table className="w-full border-collapse text-left text-sm">
             <thead className="bg-[#1a1c1f] text-white">
               <tr>
-                <th className="px-4 py-3 font-semibold">Category</th>
-                <th className="px-4 py-3 font-semibold">Description</th>
+                <th className="px-4 py-3 font-semibold">{t('policy.category')}</th>
+                <th className="px-4 py-3 font-semibold">{t('policy.description')}</th>
               </tr>
             </thead>
             <tbody>
-              {SUPPORT_CATEGORIES.map((item) => (
+              {policy.supportCategories.map((item) => (
                 <tr key={item.category} className="border-t border-[#333538]">
                   <td className="px-4 py-3 font-medium text-white">{item.category}</td>
                   <td className="px-4 py-3 text-[#e2bfb0]">{item.description}</td>
@@ -30,9 +32,9 @@ export function SupportPage() {
       </section>
 
       <section className="space-y-4 rounded-lg border border-[#333538] bg-[#1a1c1f] p-6">
-        <h2 className="text-xl font-semibold text-white">Still Need Help?</h2>
+        <h2 className="text-xl font-semibold text-white">{t('policy.stillNeedHelp')}</h2>
         <p className="text-sm leading-6 text-[#e2e2e6]">
-          Can&apos;t find what you&apos;re looking for? Contact our support team.
+          {t('policy.cantFind')}
         </p>
         <a
           href={`mailto:${SUPPORT_EMAIL}`}
@@ -41,9 +43,9 @@ export function SupportPage() {
           {SUPPORT_EMAIL}
         </a>
         <div className="space-y-2 border-t border-[#333538] pt-4 text-sm leading-6 text-[#e2bfb0]">
-          <p><strong className="text-white">Privacy notice:</strong> {SUPPORT_NOTICES.privacy}</p>
-          <p><strong className="text-white">Medical Emergency Notice:</strong> {SUPPORT_NOTICES.emergency}</p>
-          <p><strong className="text-white">Support Disclaimer:</strong> {SUPPORT_NOTICES.disclaimer}</p>
+          <p><strong className="text-white">{t('policy.privacyNotice')}</strong> {policy.supportNotices.privacy}</p>
+          <p><strong className="text-white">{t('policy.emergencyNotice')}</strong> {policy.supportNotices.emergency}</p>
+          <p><strong className="text-white">{t('policy.supportDisclaimer')}</strong> {policy.supportNotices.disclaimer}</p>
         </div>
       </section>
     </PolicyPageShell>

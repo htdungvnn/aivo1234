@@ -6,6 +6,7 @@ import {
   emailSchema,
   listSessionsResponseSchema,
   recordTermsAcceptanceResponseSchema,
+  TERMS_ACCEPTANCE_EVIDENCE,
   TERMS_VERSION,
   verifyOtpRequestSchema,
 } from '@aivo/contracts';
@@ -44,7 +45,7 @@ export async function recordTermsAcceptance(termsVersion = TERMS_VERSION): Promi
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ termsVersion, evidence: 'web-login-checkbox' }),
+    body: JSON.stringify({ termsVersion, evidence: TERMS_ACCEPTANCE_EVIDENCE }),
   });
   if (!response.ok) {
     const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;

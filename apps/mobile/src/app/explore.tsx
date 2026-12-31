@@ -1,3 +1,4 @@
+import { useI18n } from '@/lib/i18n';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { MobileHeader } from '@/components/layout/mobile-header';
@@ -5,12 +6,13 @@ import { ThemedText } from '@/components/themed-text';
 import { AivoColors } from '@/constants/aivo-colors';
 
 export default function ExploreScreen() {
+  const { t } = useI18n();
   return (
     <View style={styles.screen}>
-      <MobileHeader title="Explore" />
+      <MobileHeader title={t('mobile.explore')} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.placeholder}>
-          <ThemedText style={styles.placeholderText}>Common Layout — Content Area</ThemedText>
+          <ThemedText style={styles.placeholderText}>{t('mobile.commonLayoutContent')}</ThemedText>
         </View>
       </ScrollView>
     </View>

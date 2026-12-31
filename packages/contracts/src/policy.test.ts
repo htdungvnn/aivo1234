@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_LOCALE, getPolicyContent } from './locales/index';
 import {
-  DRAFT_BANNER_TEXT,
   FAQ_SECTIONS,
   POLICY_ROUTES,
   PRIVACY_META,
@@ -8,6 +8,7 @@ import {
   TERMS_META,
   TERMS_SECTIONS,
   TERMS_VERSION,
+  TERMS_ACCEPTANCE_EVIDENCE,
   recordTermsAcceptanceRequestSchema,
 } from './policy';
 
@@ -24,19 +25,21 @@ describe('policy contracts', () => {
   it('keeps legal placeholders and draft language unedited', () => {
     expect(JSON.stringify([PRIVACY_META, PRIVACY_SECTIONS, TERMS_META, TERMS_SECTIONS])).toContain('[PUBLICATION DATE]');
     expect(JSON.stringify([PRIVACY_META, TERMS_META, PRIVACY_SECTIONS, TERMS_SECTIONS])).toContain('[LEGAL ENTITY NAME');
-    expect(DRAFT_BANNER_TEXT).toContain('Draft');
+    expect(getPolicyContent('en').draftBannerText).toContain('Draft');
+    expect(getPolicyContent('vi').draftBannerText).toContain('Bản nháp');
   });
 
   it('validates terms acceptance evidence', () => {
     expect(
       recordTermsAcceptanceRequestSchema.safeParse({
         termsVersion: TERMS_VERSION,
-        evidence: 'web-login-checkbox',
+        evidence: TERMS_ACCEPTANCE_EVIDENCE,
       }).success,
     ).toBe(true);
     expect(recordTermsAcceptanceRequestSchema.safeParse({ termsVersion: '', evidence: 'x' }).success).toBe(false);
     expect(
-      recordTermsAcceptanceRequestSchema.safeParse({ termsVersion: TERMS_VERSION, evidence: '' }).success,
+      recordTermsAcceptanceRequestSchema.safeParse({ termsVersion: TERMS_VERSION, evidence: 'other' }).success,
     ).toBe(false);
+    expect(recordTermsAcceptanceRequestSchema.safeParse({ termsVersion: 'other', evidence: TERMS_ACCEPTANCE_EVIDENCE }).success).toBe(false);
   });
 });

@@ -1,19 +1,20 @@
-import { TERMS_META, TERMS_SECTIONS } from '@aivo/contracts';
 import { PolicyPageShell, PolicySections } from '../components/policy-notices.tsx';
+import { useI18n } from '../lib/i18n-context.ts';
 
 export function TermsOfServicePage() {
+  const { t, policy } = useI18n();
   return (
     <PolicyPageShell
-      title={TERMS_META.title}
-      subtitle="Terms governing access to and use of AIVO."
+      title={policy.termsMeta.title}
+      subtitle={t('policy.subtitle.terms')}
       meta={[
-        { label: 'Effective Date', value: TERMS_META.effectiveDate },
-        { label: 'Last Updated', value: TERMS_META.lastUpdated },
-        { label: 'Contracting Party', value: TERMS_META.contractingParty },
+        { label: t('policy.effectiveDate'), value: policy.termsMeta.effectiveDate },
+        { label: t('policy.lastUpdated'), value: policy.termsMeta.lastUpdated },
+        { label: t('policy.contractingParty'), value: policy.termsMeta.contractingParty },
       ]}
       draft
     >
-      <PolicySections sections={TERMS_SECTIONS} />
+      <PolicySections sections={policy.termsSections} />
     </PolicyPageShell>
   );
 }

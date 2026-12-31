@@ -1,19 +1,20 @@
-import { PRIVACY_META, PRIVACY_SECTIONS } from '@aivo/contracts';
 import { PolicyPageShell, PolicySections } from '../components/policy-notices.tsx';
+import { useI18n } from '../lib/i18n-context.ts';
 
 export function PrivacyPolicyPage() {
+  const { t, policy } = useI18n();
   return (
     <PolicyPageShell
-      title={PRIVACY_META.title}
-      subtitle="How AIVO collects, uses, stores, discloses, and protects personal information."
+      title={policy.privacyMeta.title}
+      subtitle={t('policy.subtitle.privacy')}
       meta={[
-        { label: 'Effective Date', value: PRIVACY_META.effectiveDate },
-        { label: 'Last Updated', value: PRIVACY_META.lastUpdated },
-        { label: 'Controller/Operator', value: PRIVACY_META.controller },
+        { label: t('policy.effectiveDate'), value: policy.privacyMeta.effectiveDate },
+        { label: t('policy.lastUpdated'), value: policy.privacyMeta.lastUpdated },
+        { label: t('policy.controller'), value: policy.privacyMeta.controller },
       ]}
       draft
     >
-      <PolicySections sections={PRIVACY_SECTIONS} />
+      <PolicySections sections={policy.privacySections} />
     </PolicyPageShell>
   );
 }

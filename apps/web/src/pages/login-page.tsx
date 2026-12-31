@@ -1,3 +1,5 @@
+import { useI18n } from '../lib/i18n-context.ts';
+import { LocaleSwitcher } from '../components/locale-switcher.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { POLICY_ROUTES, SUPPORT_EMAIL, TERMS_VERSION, type AuthErrorCode, type OAuthProvider, type PublicUser } from '@aivo/contracts';
 
@@ -41,6 +43,7 @@ type LoginPageProps = {
 };
 
 export function LoginPage({ onSignedIn }: LoginPageProps) {
+  const { t } = useI18n();
   const [step, setStep] = useState<LoginStep>('email');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -58,7 +61,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     event?.preventDefault();
     const normalized = email.trim().toLowerCase();
     if (!emailPattern.test(normalized)) {
-      setStatus({ kind: 'error', message: 'Please enter a valid email address.', code: 'VALIDATION_ERROR' });
+      setStatus({ kind: 'error', message: t('login.invalidEmail'), code: 'VALIDATION_ERROR' });
       return;
     }
     setStatus({ kind: 'loading' });
@@ -68,16 +71,16 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       setOtp('');
       setStep('otp');
       setResendCooldown(60);
-      setStatus({ kind: 'success', message: `One-time passcode sent to ${normalized}. Check your inbox to continue.` });
+      setStatus({ kind: 'success', message: t('login.emailSentTo', { email: normalized }) });
     } catch (error) {
-      setStatus({ kind: 'error', message: error instanceof Error ? error.message : 'Unable to send verification code.' });
+      setStatus({ kind: 'error', message: error instanceof Error ? error.message : t('login.unableToSendCode') });
     }
-  }, [email]);
+  }, [email, t]);
 
   const handleVerifyOtp = useCallback(async (event: React.FormEvent) => {
     event.preventDefault();
     if (!/^\d{6}$/.test(otp)) {
-      setStatus({ kind: 'error', message: 'Enter the 6-digit code from your email.', code: 'VALIDATION_ERROR' });
+      setStatus({ kind: 'error', message: t('login.enterSixDigitCode'), code: 'VALIDATION_ERROR' });
       return;
     }
     setStatus({ kind: 'loading' });
@@ -86,9 +89,9 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       setStatus({ kind: 'idle' });
       onSignedIn?.(user);
     } catch (error) {
-      setStatus({ kind: 'error', message: error instanceof Error ? error.message : 'Invalid or expired code.' });
+      setStatus({ kind: 'error', message: error instanceof Error ? error.message : t('login.invalidOtp') });
     }
-  }, [email, otp, termsAccepted, onSignedIn]);
+  }, [email, otp, termsAccepted, onSignedIn, t]);
 
   const handleSocial = useCallback(async (provider: OAuthProvider) => {
     setStatus({ kind: 'loading' });
@@ -97,22 +100,25 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     } catch (error) {
       setStatus({
         kind: 'error',
-        message: error instanceof Error ? error.message : 'Unable to start provider sign-in.',
+        message: error instanceof Error ? error.message : t('login.unableToStartProvider'),
         code: 'PROVIDER_UNAVAILABLE',
       });
     }
-  }, []);
+  }, [t]);
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[#111317] text-[#e2e2e6]">
       <header className="w-full px-6 py-6 md:px-12">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <a href="/" className="flex items-center" aria-label="AIVO Health Intelligence">
+          <a href="/" className="flex items-center" aria-label={t('common.home')}>
             <img src="/aivo-logo.svg" alt="AIVO Health Intelligence" className="h-8 w-auto object-contain" />
           </a>
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="text-sm font-semibold text-[#e2bfb0] transition-colors hover:text-[#e2e2e6]">
-            Support
-          </a>
+          <div className="flex items-center gap-4">
+            <LocaleSwitcher className="border-[#333538] bg-[#1a1c1f]" />
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-sm font-semibold text-[#e2bfb0] transition-colors hover:text-[#e2e2e6]">
+              {t('common.support')}
+            </a>
+          </div>
         </div>
       </header>
 
@@ -121,8 +127,8 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
           {step === 'email' ? (
             <>
               <div className="mb-8">
-                <h1 className="mb-2 font-display text-[28px] font-semibold leading-9 tracking-[-0.01em]">Welcome back</h1>
-                <p className="text-base leading-6 text-[#e2bfb0]">Sign in to your AIVO Health Intelligence account.</p>
+                <h1 className="mb-2 font-display text-[28px] font-semibold leading-9 tracking-[-0.01em]">{t('login.welcomeBack')}</h1>
+                <p className="text-base leading-6 text-[#e2bfb0]">{t('login.subtitle')}</p>
               </div>
 
               <div className="mb-6 flex flex-col gap-3">
@@ -133,7 +139,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   className="flex w-full items-center justify-center gap-3 rounded-lg border border-[#333538] bg-[#0c0e11] px-4 py-3 text-sm font-semibold transition-colors hover:border-[#a98a7d] disabled:opacity-50"
                 >
                   <GoogleIcon />
-                  <span>Continue with Google</span>
+                  <span>{t('login.continueGoogle')}</span>
                 </button>
                 <button
                   type="button"
@@ -142,19 +148,19 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   className="flex w-full items-center justify-center gap-3 rounded-lg border border-[#333538] bg-[#0c0e11] px-4 py-3 text-sm font-semibold transition-colors hover:border-[#a98a7d] disabled:opacity-50"
                 >
                   <FacebookIcon />
-                  <span>Continue with Facebook</span>
+                  <span>{t('login.continueFacebook')}</span>
                 </button>
               </div>
 
               <div className="relative mb-6 flex items-center py-2">
                 <div className="flex-grow border-t border-[#333538]" />
-                <span className="mx-4 shrink-0 text-xs font-semibold tracking-[0.05em] text-[#a98a7d]">OR</span>
+                <span className="mx-4 shrink-0 text-xs font-semibold tracking-[0.05em] text-[#a98a7d]">{t('common.or')}</span>
                 <div className="flex-grow border-t border-[#333538]" />
               </div>
 
               <form onSubmit={(e) => void handleSendOtp(e)} noValidate className="space-y-5">
                 <div>
-                  <label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#e2e2e6]">Email address</label>
+                  <label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#e2e2e6]">{t('login.emailAddress')}</label>
                   <input
                     id="email"
                     name="email"
@@ -173,21 +179,22 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   disabled={status.kind === 'loading' || resendCooldown > 0}
                   className="w-full rounded-lg bg-[#ff6b00] px-6 py-3 text-sm font-semibold text-[#572000] transition-all hover:bg-[#ffb693] active:scale-[0.98] disabled:opacity-60"
                 >
-                  {status.kind === 'loading' ? 'Sending...' : resendCooldown > 0 ? `Resend OTP (${resendCooldown}s)` : 'Send OTP'}
+                  {status.kind === 'loading' ? t('login.sending') : resendCooldown > 0 ? t('login.resendOtpIn', { seconds: resendCooldown }) : t('login.sendOtp')}
                 </button>
               </form>
             </>
           ) : (
             <>
               <div className="mb-8">
-                <h1 className="mb-2 font-display text-[28px] font-semibold leading-9 tracking-[-0.01em]">Check your email</h1>
+                <h1 className="mb-2 font-display text-[28px] font-semibold leading-9 tracking-[-0.01em]">{t('login.checkYourEmail')}</h1>
                 <p className="text-base leading-6 text-[#e2bfb0]">
-                  Enter the one-time passcode sent to <span className="font-semibold text-[#ffb693]">{email}</span>.
+                  {t('login.otpEnteredFor', { email: '' })}
+                  <span className="font-semibold text-[#ffb693]">{email}</span>.
                 </p>
               </div>
               <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-5">
                 <div>
-                  <label htmlFor="otp" className="mb-2 block text-sm font-semibold text-[#e2e2e6]">Verification code</label>
+                  <label htmlFor="otp" className="mb-2 block text-sm font-semibold text-[#e2e2e6]">{t('login.verificationCode')}</label>
                   <input
                     id="otp"
                     name="otp"
@@ -208,11 +215,11 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   disabled={status.kind === 'loading' || otp.length !== 6}
                   className="w-full rounded-lg bg-[#ff6b00] px-6 py-3 text-sm font-semibold text-[#572000] transition-all hover:bg-[#ffb693] active:scale-[0.98] disabled:opacity-60"
                 >
-                  {status.kind === 'loading' ? 'Verifying...' : 'Verify & Sign in'}
+                  {status.kind === 'loading' ? t('login.verifying') : t('login.verifyAndSignIn')}
                 </button>
                 <div className="flex items-center justify-between text-sm text-[#e2bfb0]">
                   <button type="button" onClick={() => { setStep('email'); setStatus({ kind: 'idle' }); }} className="hover:text-[#e2e2e6]">
-                    Use another email
+                    {t('login.useAnotherEmail')}
                   </button>
                   <button
                     type="button"
@@ -220,7 +227,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                     disabled={resendCooldown > 0 || status.kind === 'loading'}
                     className="font-semibold text-[#ffb693] hover:text-[#e2e2e6] disabled:opacity-50"
                   >
-                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
+                    {resendCooldown > 0 ? t('login.resendIn', { seconds: resendCooldown }) : t('login.resendOtp')}
                   </button>
                 </div>
               </form>
@@ -241,19 +248,19 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
           <TermsAcceptanceCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
 
           <p className="mt-4 text-center text-xs text-[#e2bfb0]/70">
-            Terms version: {TERMS_VERSION}
+            {t('login.termsVersion', { version: TERMS_VERSION })}
           </p>
         </div>
       </main>
 
       <footer className="w-full px-6 py-6 md:px-12">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-sm text-[#e2bfb0] md:flex-row">
-          <p>© 2026 AIVO Health Intelligence. All rights reserved.</p>
+          <p>{t('common.copyright')}</p>
           <div className="flex items-center gap-6">
-            <a href={POLICY_ROUTES.faq} className="hover:text-[#e2e2e6]">FAQ</a>
-            <a href={POLICY_ROUTES.support} className="hover:text-[#e2e2e6]">Support</a>
-            <a href={POLICY_ROUTES.privacyPolicy} className="hover:text-[#e2e2e6]">Privacy Policy</a>
-            <a href={POLICY_ROUTES.termsOfService} className="hover:text-[#e2e2e6]">Terms of Service</a>
+            <a href={POLICY_ROUTES.faq} className="hover:text-[#e2e2e6]">{t('common.faq')}</a>
+            <a href={POLICY_ROUTES.support} className="hover:text-[#e2e2e6]">{t('common.support')}</a>
+            <a href={POLICY_ROUTES.privacyPolicy} className="hover:text-[#e2e2e6]">{t('common.privacyPolicy')}</a>
+            <a href={POLICY_ROUTES.termsOfService} className="hover:text-[#e2e2e6]">{t('common.termsOfService')}</a>
           </div>
         </div>
       </footer>

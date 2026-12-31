@@ -1,3 +1,4 @@
+import { useI18n } from '@/lib/i18n';
 import { Link, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,36 +6,29 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AivoColors } from '@/constants/aivo-colors';
 import { ThemedText } from '@/components/themed-text';
 
-type TabItem = {
-  key: string;
-  href: string;
-  label: string;
-  icon: string;
-  filled?: boolean;
-};
+const tabKeys = [
+  { key: 'home', href: '/', labelKey: 'mobile.home', icon: 'home', filled: true },
+  { key: 'daily-plan', href: '/explore', labelKey: 'mobile.dailyPlan', icon: 'calendar_today' },
+  { key: 'ai-coach', href: '/explore', labelKey: 'mobile.aiCoach', icon: 'auto_awesome' },
+  { key: 'meal-plan', href: '/explore', labelKey: 'mobile.mealPlan', icon: 'restaurant_menu' },
+  { key: 'settings', href: '/explore', labelKey: 'mobile.settings', icon: 'settings' },
+] as const;
 
-const tabs: TabItem[] = [
-  { key: 'home', href: '/', label: 'Home', icon: 'home', filled: true },
-  { key: 'daily-plan', href: '/explore', label: 'Daily Plan', icon: 'calendar_today' },
-  { key: 'ai-coach', href: '/explore', label: 'AI Coach', icon: 'auto_awesome' },
-  { key: 'meal-plan', href: '/explore', label: 'Meal Plan', icon: 'restaurant_menu' },
-  { key: 'settings', href: '/explore', label: 'Settings', icon: 'settings' },
-];
-
-function labelForPath(pathname: string): string {
-  if (pathname.startsWith('/explore')) return 'Explore';
-  return 'Home';
+function labelKeyForPath(pathname: string): 'mobile.explore' | 'mobile.home' {
+  if (pathname.startsWith('/explore')) return 'mobile.explore';
+  return 'mobile.home';
 }
 
 export function MobileNavbar() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const current = labelForPath(pathname);
+  const { t } = useI18n();
+  const current = t(labelKeyForPath(pathname));
 
   return (
     <View style={[styles.navbar, { paddingBottom: insets.bottom }]}>
-      {tabs.map((tab) => {
-        const isActive = tab.label === current;
+      {tabKeys.map((tab) => {
+        const isActive = t(tab.labelKey) === current;
         return (
           <Link key={tab.key} href={tab.href as '/'} asChild>
             <Pressable
@@ -57,7 +51,7 @@ export function MobileNavbar() {
               <ThemedText
                 style={[styles.label, isActive ? styles.labelActive : styles.labelInactive]}
               >
-                {tab.label}
+                {t(tab.labelKey)}
               </ThemedText>
             </Pressable>
           </Link>

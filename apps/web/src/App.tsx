@@ -1,3 +1,5 @@
+import { useI18n } from './lib/i18n-context.ts';
+import { LocaleSwitcher } from './components/locale-switcher.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { POLICY_ROUTES, type PublicUser } from '@aivo/contracts';
 import { fetchCurrentUser, signOut } from './lib/auth.ts';
@@ -16,6 +18,7 @@ type SessionState =
   | { kind: 'unavailable' };
 
 export function App() {
+  const { t } = useI18n();
   const [view, setView] = useState<View>(() => viewFromPathname(window.location.pathname));
   const [session, setSession] = useState<SessionState>({ kind: 'loading' });
 
@@ -30,9 +33,12 @@ export function App() {
     fetchCurrentUser()
       .then((user) => {
         if (!active) return;
-        setSession(
-          user ? { kind: 'signed-in', user } : { kind: 'signed-out' },
-        );
+        const next: SessionState = user ? { kind: 'signed-in', user } : { kind: 'signed-out' };
+        setSession(next);
+        if (user && window.location.pathname === '/login') {
+          window.history.replaceState(null, '', '/');
+          setView('landing');
+        }
       })
       .catch(() => {
         // Landing page stays usable when the API is not running yet.
@@ -83,15 +89,18 @@ export function App() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#111317] px-6 text-[#e2e2e6]">
         <div className="w-full max-w-md rounded-xl border border-[#333538] bg-[#1a1c1f] p-8 text-center">
+          <div className="mb-6 flex justify-center">
+            <LocaleSwitcher className="border-[#333538] bg-[#0c0e11]" />
+          </div>
           <img src="/aivo-logo.svg" alt="AIVO" className="mx-auto mb-6 h-12 w-auto" />
-          <h1 className="font-display text-2xl font-bold">Signed in to AIVO</h1>
+          <h1 className="font-display text-2xl font-bold">{t('mobile.signedInToAivo')}</h1>
           <p className="mt-2 text-sm text-[#e2bfb0]">{session.user.email}</p>
           <button
             type="button"
             onClick={() => void handleSignOut()}
             className="mt-6 w-full rounded-lg bg-[#ff6b00] px-4 py-3 text-sm font-semibold text-[#572000] hover:bg-[#ffb693]"
           >
-            Sign out
+            {t('mobile.signOut')}
           </button>
         </div>
       </div>

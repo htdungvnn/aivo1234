@@ -4,14 +4,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AivoColors } from '@/constants/aivo-colors';
 import { ThemedText } from '@/components/themed-text';
+import { useI18n } from '@/lib/i18n';
 
 export type MobileHeaderProps = {
   title: string;
   dateLabel?: string;
 };
 
-export function MobileHeader({ title, dateLabel = 'WEDNESDAY, DEC 30' }: MobileHeaderProps) {
+export function MobileHeader({ title, dateLabel }: MobileHeaderProps) {
   const insets = useSafeAreaInsets();
+  const { t, setLocale, locale } = useI18n();
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
@@ -21,19 +23,42 @@ export function MobileHeader({ title, dateLabel = 'WEDNESDAY, DEC 30' }: MobileH
           <View style={styles.statusDot} />
         </View>
         <View style={styles.titles}>
-          <ThemedText style={styles.date}>{dateLabel.toUpperCase()}</ThemedText>
+          <ThemedText style={styles.date}>{(dateLabel ?? t('mobile.dateLabel')).toUpperCase()}</ThemedText>
           <ThemedText style={styles.title}>{title}</ThemedText>
         </View>
       </View>
 
+      <View style={styles.actions}>
+        <View
+          accessibilityRole="button"
+          accessibilityLabel={t('common.language')}
+          style={styles.localeToggle}
+        >
+          {(['vi', 'en'] as const).map((value) => (
+            <Pressable
+              key={value}
+              accessibilityRole="button"
+              accessibilityLabel={value === 'vi' ? t('common.switchToVietnamese') : t('common.switchToEnglish')}
+              accessibilityState={{ selected: locale === value }}
+              onPress={() => setLocale(value)}
+              style={[styles.localeButton, locale === value && styles.localeButtonActive]}
+            >
+              <ThemedText style={[styles.localeText, locale === value && styles.localeTextActive]}>
+                {value === 'vi' ? 'VN' : 'EN'}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </View>
+
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Notifications"
+        accessibilityLabel={t('common.notifications')}
         style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}
       >
         <ThemedText style={styles.bell}>notifications</ThemedText>
         <View style={styles.notificationDot} />
       </Pressable>
+      </View>
     </View>
   );
 }
@@ -90,6 +115,35 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     fontWeight: '800',
     color: AivoColors.onSurface,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  localeToggle: {
+    flexDirection: 'row',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: AivoColors.outlineVariant,
+    backgroundColor: AivoColors.surfaceHigh,
+    padding: 2,
+  },
+  localeButton: {
+    borderRadius: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  localeButtonActive: {
+    backgroundColor: AivoColors.primaryContainer,
+  },
+  localeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: AivoColors.onSurfaceVariant,
+  },
+  localeTextActive: {
+    color: AivoColors.onPrimaryContainer,
   },
   notificationButton: {
     position: 'relative',

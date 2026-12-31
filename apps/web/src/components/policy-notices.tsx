@@ -1,22 +1,22 @@
+import { useI18n } from '../lib/i18n-context.ts';
 import {
-  CONTEXTUAL_NOTICES,
-  DRAFT_BANNER_TEXT,
   POLICY_ROUTES,
-  TERMS_CHECKBOX_LABEL,
   TERMS_VERSION,
   type PolicySection,
 } from '@aivo/contracts';
-import { useState, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 
-interface PolicyPageShellProps {
+export interface PolicyPageShellProps {
   title: string;
   subtitle: string;
   meta?: Array<{ label: string; value: string }>;
   draft?: boolean;
+  headerActions?: ReactNode;
   children: ReactNode;
 }
 
-export function PolicyPageShell({ title, subtitle, meta, draft = false, children }: PolicyPageShellProps) {
+export function PolicyPageShell({ title, subtitle, meta, draft = false, headerActions, children }: PolicyPageShellProps) {
+  const { t, policy } = useI18n();
   return (
     <div className="min-h-screen bg-[#111317] text-[#e2e2e6]">
       <header className="w-full border-b border-[#333538] px-6 py-6 md:px-12">
@@ -25,10 +25,11 @@ export function PolicyPageShell({ title, subtitle, meta, draft = false, children
             <img src="/aivo-logo.svg" alt="AIVO" className="h-8 w-auto object-contain" />
           </a>
           <div className="flex items-center gap-5 text-sm text-[#e2bfb0]">
-            <a href={POLICY_ROUTES.faq} className="hover:text-[#e2e2e6]">FAQ</a>
-            <a href={POLICY_ROUTES.support} className="hover:text-[#e2e2e6]">Support</a>
-            <a href={POLICY_ROUTES.privacyPolicy} className="hover:text-[#e2e2e6]">Privacy</a>
-            <a href={POLICY_ROUTES.termsOfService} className="hover:text-[#e2e2e6]">Terms</a>
+            {headerActions}
+            <a href={POLICY_ROUTES.faq} className="hover:text-[#e2e2e6]">{t('common.faq')}</a>
+            <a href={POLICY_ROUTES.support} className="hover:text-[#e2e2e6]">{t('common.support')}</a>
+            <a href={POLICY_ROUTES.privacyPolicy} className="hover:text-[#e2e2e6]">{t('common.privacy')}</a>
+            <a href={POLICY_ROUTES.termsOfService} className="hover:text-[#e2e2e6]">{t('common.terms')}</a>
           </div>
         </div>
       </header>
@@ -38,7 +39,7 @@ export function PolicyPageShell({ title, subtitle, meta, draft = false, children
             role="status"
             className="mb-8 rounded-lg border border-[#93000a] bg-[#93000a]/30 px-4 py-3 text-sm font-medium text-[#ffb4ab]"
           >
-            {DRAFT_BANNER_TEXT}
+            {policy.draftBannerText}
           </div>
         )}
         <h1 className="font-display text-3xl font-bold text-white md:text-4xl">{title}</h1>
@@ -57,12 +58,12 @@ export function PolicyPageShell({ title, subtitle, meta, draft = false, children
       </main>
       <footer className="border-t border-[#333538] px-6 py-6 text-sm text-[#e2bfb0] md:px-12">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4">
-          <p>© 2026 AIVO Health Intelligence. All rights reserved.</p>
+          <p>{t('common.copyright')}</p>
           <div className="flex items-center gap-5">
-            <a href={POLICY_ROUTES.faq} className="hover:text-[#e2e2e6]">FAQ</a>
-            <a href={POLICY_ROUTES.support} className="hover:text-[#e2e2e6]">Support</a>
-            <a href={POLICY_ROUTES.privacyPolicy} className="hover:text-[#e2e2e6]">Privacy Policy</a>
-            <a href={POLICY_ROUTES.termsOfService} className="hover:text-[#e2e2e6]">Terms of Service</a>
+            <a href={POLICY_ROUTES.faq} className="hover:text-[#e2e2e6]">{t('common.faq')}</a>
+            <a href={POLICY_ROUTES.support} className="hover:text-[#e2e2e6]">{t('common.support')}</a>
+            <a href={POLICY_ROUTES.privacyPolicy} className="hover:text-[#e2e2e6]">{t('common.privacyPolicy')}</a>
+            <a href={POLICY_ROUTES.termsOfService} className="hover:text-[#e2e2e6]">{t('common.termsOfService')}</a>
           </div>
         </div>
       </footer>
@@ -107,19 +108,21 @@ export function PolicySections({ sections }: { sections: PolicySection[] }) {
 }
 
 export function AiOutputDisclaimer() {
+  const { policy } = useI18n();
   return (
     <div className="rounded-lg border border-[#333538] border-l-4 border-l-[#ff6b00] bg-[#1e2023] p-4 text-sm text-[#e2e2e6]">
-      <h3 className="font-semibold text-white">{CONTEXTUAL_NOTICES.aiOutput.title}</h3>
-      <p className="mt-1 leading-6 text-[#e2bfb0]">{CONTEXTUAL_NOTICES.aiOutput.body}</p>
+      <h3 className="font-semibold text-white">{policy.contextualNotices.aiOutput.title}</h3>
+      <p className="mt-1 leading-6 text-[#e2bfb0]">{policy.contextualNotices.aiOutput.body}</p>
     </div>
   );
 }
 
 export function NutritionEstimateNotice() {
+  const { policy } = useI18n();
   return (
     <div className="rounded-lg border border-[#333538] border-l-4 border-l-[#ff6b00] bg-[#1e2023] p-4 text-sm text-[#e2e2e6]">
-      <h3 className="font-semibold text-white">{CONTEXTUAL_NOTICES.nutritionEstimate.title}</h3>
-      <p className="mt-1 leading-6 text-[#e2bfb0]">{CONTEXTUAL_NOTICES.nutritionEstimate.body}</p>
+      <h3 className="font-semibold text-white">{policy.contextualNotices.nutritionEstimate.title}</h3>
+      <p className="mt-1 leading-6 text-[#e2bfb0]">{policy.contextualNotices.nutritionEstimate.body}</p>
     </div>
   );
 }
@@ -129,12 +132,13 @@ interface WorkoutSafetyWarningProps {
 }
 
 export function WorkoutSafetyWarning({ onAcknowledge }: WorkoutSafetyWarningProps) {
+  const { policy } = useI18n();
   const [acknowledged, setAcknowledged] = useState(false);
 
   return (
     <div className="rounded-lg border border-[#333538] border-l-4 border-l-[#ff6b00] bg-[#1e2023] p-4 text-sm text-[#e2e2e6]">
-      <h3 className="font-semibold text-white">{CONTEXTUAL_NOTICES.workoutSafety.title}</h3>
-      <p className="mt-1 leading-6 text-[#e2bfb0]">{CONTEXTUAL_NOTICES.workoutSafety.body}</p>
+      <h3 className="font-semibold text-white">{policy.contextualNotices.workoutSafety.title}</h3>
+      <p className="mt-1 leading-6 text-[#e2bfb0]">{policy.contextualNotices.workoutSafety.body}</p>
       <label className="mt-4 flex items-start gap-3 text-sm text-[#e2e2e6]">
         <input
           type="checkbox"
@@ -142,7 +146,7 @@ export function WorkoutSafetyWarning({ onAcknowledge }: WorkoutSafetyWarningProp
           onChange={(event) => setAcknowledged(event.target.checked)}
           className="mt-1 h-4 w-4 accent-[#ff6b00]"
         />
-        <span>{CONTEXTUAL_NOTICES.workoutSafety.checkbox}</span>
+        <span>{policy.contextualNotices.workoutSafety.checkbox}</span>
       </label>
       <button
         type="button"
@@ -150,7 +154,7 @@ export function WorkoutSafetyWarning({ onAcknowledge }: WorkoutSafetyWarningProp
         onClick={onAcknowledge}
         className="mt-4 rounded-lg bg-[#ff6b00] px-4 py-2 text-sm font-semibold text-[#572000] hover:bg-[#ffb693] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {CONTEXTUAL_NOTICES.workoutSafety.button}
+        {policy.contextualNotices.workoutSafety.button}
       </button>
     </div>
   );
@@ -163,26 +167,38 @@ export function TermsAcceptanceCheckbox({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const { t, policy } = useI18n();
+  const stopLinkPropagation = (event: MouseEvent<HTMLAnchorElement>) => event.stopPropagation();
+
   return (
-    <label className="mt-6 flex items-start gap-3 rounded-lg border border-[#333538] bg-[#0c0e11] p-4 text-sm leading-5 text-[#e2bfb0]">
+    <div className="mt-6 flex items-start gap-3 rounded-lg border border-[#333538] bg-[#0c0e11] p-4 text-sm leading-5 text-[#e2bfb0]">
       <input
+        id="terms-acceptance"
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         className="mt-0.5 h-4 w-4 shrink-0 accent-[#ff6b00]"
       />
-      <span>
-        I agree to the{' '}
-        <a href={POLICY_ROUTES.termsOfService} className="text-[#e2e2e6] underline underline-offset-4">
-          Terms of Service
+      <label htmlFor="terms-acceptance" className="cursor-pointer">
+        {t('login.termsAgree')}{' '}
+        <a
+          href={POLICY_ROUTES.termsOfService}
+          onClick={stopLinkPropagation}
+          className="text-[#e2e2e6] underline underline-offset-4"
+        >
+          {t('common.termsOfService')}
         </a>{' '}
-        and acknowledge the{' '}
-        <a href={POLICY_ROUTES.privacyPolicy} className="text-[#e2e2e6] underline underline-offset-4">
-          Privacy Policy
+        {t('login.termsAnd')}{' '}
+        <a
+          href={POLICY_ROUTES.privacyPolicy}
+          onClick={stopLinkPropagation}
+          className="text-[#e2e2e6] underline underline-offset-4"
+        >
+          {t('common.privacyPolicy')}
         </a>
         .
-      </span>
-      <span className="sr-only">{TERMS_CHECKBOX_LABEL} ({TERMS_VERSION})</span>
-    </label>
+      </label>
+      <span className="sr-only">{policy.termsCheckboxLabel} ({TERMS_VERSION})</span>
+    </div>
   );
 }

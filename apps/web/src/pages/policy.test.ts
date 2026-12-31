@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DRAFT_BANNER_TEXT, POLICY_ROUTES, PRIVACY_SECTIONS, TERMS_SECTIONS, TERMS_VERSION } from '@aivo/contracts';
+import { getPolicyContent, POLICY_ROUTES, PRIVACY_SECTIONS, TERMS_SECTIONS, TERMS_VERSION } from '@aivo/contracts';
 import { recordTermsAcceptance, verifySignInOtp } from '../lib/auth.ts';
 import { viewFromPathname } from '../lib/policy-routing.ts';
 
@@ -71,7 +71,8 @@ describe('web policy behavior', () => {
   });
 
   it('keeps legal draft language and placeholders verbatim', () => {
-    expect(DRAFT_BANNER_TEXT).toContain('Draft');
+    expect(getPolicyContent('en').draftBannerText).toContain('Draft');
+    expect(getPolicyContent('vi').draftBannerText).toContain('Bản nháp');
     expect(JSON.stringify(PRIVACY_SECTIONS)).toContain('[INSERT RETENTION SCHEDULE]');
     expect(JSON.stringify(TERMS_SECTIONS)).toContain('[APPLICABLE JURISDICTION]');
   });

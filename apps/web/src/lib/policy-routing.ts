@@ -2,6 +2,7 @@ export type PolicyView = 'landing' | 'login' | 'signed-in' | 'faq' | 'support' |
 
 export function viewFromPathname(pathname: string): PolicyView {
   switch (pathname) {
+    case '/login': return 'login';
     case '/faq': return 'faq';
     case '/support': return 'support';
     case '/privacy-policy': return 'privacy-policy';

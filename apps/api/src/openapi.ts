@@ -1,4 +1,4 @@
-import { authErrorCodeSchema, OAuthProviderSchema } from '@aivo/contracts';
+import { authErrorCodeSchema, OAuthProviderSchema, TERMS_ACCEPTANCE_EVIDENCE, TERMS_VERSION } from '@aivo/contracts';
 
 const bearerAuth = [{ bearerAuth: [] }, { cookieAuth: [] }];
 
@@ -193,8 +193,8 @@ export const openApiSpec = {
         required: ['termsVersion', 'evidence'],
         additionalProperties: false,
         properties: {
-          termsVersion: { type: 'string', minLength: 1, maxLength: 64 },
-          evidence: { type: 'string', minLength: 1, maxLength: 500 },
+          termsVersion: { type: 'string', enum: [TERMS_VERSION] },
+          evidence: { type: 'string', enum: [TERMS_ACCEPTANCE_EVIDENCE] },
         },
       },
       TermsAcceptance: {

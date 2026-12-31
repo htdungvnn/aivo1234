@@ -1,332 +1,95 @@
 # AIVO Agent Instructions
 
-## 1. Project Overview
-
-AIVO is an AI-powered fitness and nutrition platform.
-
-Core features:
-
-- AI Meal Analysis
-- Meal Planning
-- AI Fitness Coach
-- Camera-based Exercise Analysis
-- Daily Planning
-- Health Tracking
-- Personalized Recommendations
-
-Platforms:
-
-- Mobile: Expo + React Native
-- Web: React
-- API: Hono + Cloudflare Workers
-
-Architecture:
-
-- Turborepo monorepo
-- pnpm workspace
-- TypeScript
-- Shared backend
-- Shared contracts
-- Cloudflare D1
-- Cloudflare R2
-- Better Auth
-
-## 2. Core Principles
-
-1. Preserve existing functionality.
-2. Follow established project conventions.
-3. Prefer simple, maintainable solutions.
-4. Avoid unnecessary abstractions.
-5. Keep Web and Mobile behavior consistent.
-6. Reuse shared contracts and business logic.
-7. Never bypass tests or branch protections.
-8. Never silently change approved product requirements.
-9. Do not introduce unrelated changes.
-10. Verify implementation before reporting completion.
-
-## 3. Agent Autonomy
-
-Agents should operate autonomously whenever possible.
-
-Automatically:
-
-- Inspect relevant code.
-- Read feature specifications.
-- Select appropriate skills.
-- Identify dependencies.
-- Choose recommended technical solutions.
-- Implement scoped changes.
-- Add tests.
-- Fix implementation errors.
-- Run relevant checks.
-- Update documentation.
-
-Ask the user only when:
-
-- Product requirements are genuinely ambiguous.
-- Multiple choices have significant product consequences.
-- A destructive operation requires authorization.
-- A security-sensitive decision lacks an established policy.
-- An approved design must be changed.
-
-Do not repeatedly ask for confirmation about routine decisions.
-
-## 4. Feature Development Workflow
-
-Trigger:
-
-    build feature from docs/features/<feature>.md
-
-Workflow:
-
-### Phase 1: Understand
-
-1. Read the feature specification.
-2. Inspect existing implementation.
-3. Identify reusable components.
-4. Identify affected applications.
-5. Identify backend dependencies.
-6. Identify missing requirements.
-
-Do not assume that existing features are absent.
-
-### Phase 2: Clarify
-
-Use relevant skills to review the specification.
-
-Ask focused questions about:
-
-- User flows
-- Business rules
-- Data requirements
-- Error states
-- Permissions
-- Cross-feature interactions
-
-Group related questions.
-
-Provide recommended options.
-
-Do not ask questions whose answers are already available
-in the repository or specification.
-
-### Phase 3: Finalize Specification
-
-Update the feature document with:
-
-- Functional requirements
-- User flows
-- UI behavior
-- Data models
-- API contracts
-- Validation rules
-- Error handling
-- Acceptance criteria
-
-Do not redesign approved Stitch interfaces.
-
-### Phase 4: Plan
-
-Create small, independently verifiable tasks.
-
-Identify:
-
-- Database changes
-- Backend changes
-- Shared contracts
-- Mobile implementation
-- Web implementation
-- Tests
-
-Avoid unnecessary planning documents.
-
-### Phase 5: Implement
-
-Use feature-based GitHub Flow.
-
-1. Check repository status.
-2. Preserve existing changes.
-3. Create a feature branch.
-4. Implement incrementally.
-5. Run relevant tests.
-6. Fix failures.
-7. Verify the final diff.
-8. Commit focused changes.
-9. Push the feature branch.
-10. Create a pull request when authorized.
-
-Never bypass required checks or branch protections.
-
-### Phase 6: Verify
-
-Run relevant checks:
-
-    pnpm typecheck
-    pnpm lint
-    pnpm test
-    pnpm build
-
-Use the actual scripts defined in package.json.
-
-If a command does not exist:
-
-- Inspect the workspace configuration.
-- Run the appropriate available checks.
-- Report missing coverage honestly.
-
-Do not claim tests passed unless they were executed.
-
-### Phase 7: Complete
-
-Provide a concise report:
-
-- Implemented
-- Tests performed
-- Test results
-- Remaining issues
-- Pull request status
-
-Do not report unverified functionality as complete.
-
-## 5. Architecture Rules
-
-### Backend
-
-Location:
-
-    apps/api
-
-Rules:
-
-- Hono handles HTTP routes.
-- Business logic belongs in services.
-- Database access belongs in repositories.
-- Validate request payloads.
-- Enforce authorization server-side.
-- Use idempotency for operations that require it.
-- Keep API responses consistent.
-
-### Mobile
-
-Location:
-
-    apps/mobile
-
-Rules:
-
-- Use Expo Router.
-- Use React Native components.
-- Respect platform permissions.
-- Reuse shared business contracts.
-- Follow approved Stitch designs.
-- Handle loading, empty and error states.
-- Avoid Web-only APIs.
-
-### Web
-
-Location:
-
-    apps/web
-
-Rules:
-
-- Reuse shared contracts.
-- Maintain feature parity where required.
-- Use responsive layouts.
-- Follow approved Web designs.
-- Do not duplicate backend business logic.
-
-### Shared Packages
-
-Location:
-
-    packages/
-
-Rules:
-
-- Share types and validation schemas.
-- Share platform-independent business logic.
-- Avoid platform-specific dependencies.
-- Keep package boundaries explicit.
-
-## 6. UI Design Rules
-
-Approved Stitch designs are the visual source of truth.
-
-Agents must:
-
-- Preserve layout hierarchy.
-- Preserve design tokens.
-- Preserve component structure.
-- Preserve spacing and typography.
-- Preserve navigation behavior.
-
-Feature documents define functional behavior.
-
-Do not redesign approved screens without authorization.
-
-## 7. Database Rules
-
-- Use migrations for schema changes.
-- Never silently modify production data.
-- Preserve historical health records.
-- Avoid destructive migrations without approval.
-- Use transactions where supported and appropriate.
-- Apply indexes based on actual query patterns.
-
-## 8. Authentication
-
-Use Better Auth.
-
-Rules:
-
-- Reuse existing authentication flows.
-- Validate sessions on protected endpoints.
-- Never trust client-provided user IDs.
-- Do not expose secrets.
-- Do not implement duplicate authentication systems.
-- Follow existing authorization conventions.
-
-## 9. AI Feature Rules
-
-AI outputs must not be treated as guaranteed facts.
-
-### Meal Analysis
-
-- AI analyzes food images.
-- Users can review and correct results.
-- Nutrition estimates must be clearly identified.
-- Do not implement voice meal logging.
-
-### AI Coach
-
-- Use user health preferences and limitations.
-- Do not diagnose medical conditions.
-- Validate camera permissions.
-- Handle unsupported device capabilities.
-- Keep user safety constraints explicit.
-
-## 10. Context Efficiency
-
-- Read only relevant files.
-- Avoid repeatedly scanning the repository.
-- Avoid unnecessary subagents.
-- Keep tasks small and focused.
-- Reuse established decisions.
-- Do not repeat completed analysis.
-- Prefer direct implementation over excessive planning.
-
-## 11. Definition of Done
-
-A feature is complete only when:
-
-- Requirements are implemented.
-- Relevant tests pass.
-- Type checking passes.
-- No known critical regressions remain.
-- Documentation is updated.
-- Approved UI is respected.
-- Changes are reviewed through the required Git workflow.
-
-If verification is blocked, report the feature as
-partially verified rather than complete.
+This file governs AI coding agents working in the AIVO repository. Read this file first, then inspect the relevant code and feature documentation. Do not assume the repository matches this description without checking it.
+
+## Product and boundaries
+
+AIVO is an AI-powered fitness and nutrition companion with web and mobile clients.
+
+- Nutrition: manual meal entry and photo-based AI estimates; users review and edit estimates before saving. Voice meal logging is out of scope.
+- Workout: manual workout tracking is distinct from mobile camera-based AI coaching. Do not represent pose analysis as working until the actual mobile runtime exists.
+- AI output is advisory, may be inaccurate, and must not be presented as medical diagnosis or guaranteed fitness/nutrition results.
+- Do not invent backend endpoints, credentials, live sessions, data, integrations, or success states.
+
+## Architecture (verify against repository)
+
+- Monorepo: pnpm + Turborepo.
+- API: Hono on Cloudflare Workers, TypeScript.
+- Web: React + Vite, deployed as Cloudflare Worker static assets.
+- Mobile: Expo + React Native.
+- Shared TypeScript packages/contracts where available.
+- Persistence: Cloudflare D1; authentication: Better Auth, with OTP flow and optional social providers.
+- Cloudflare project configuration: `apps/api/cloudflare.config.ts`.
+- CI/CD: `.github/workflows/deploy.yml` deploys from `main` per existing workflow.
+
+Treat all paths and scripts as hypotheses until verified in the checkout. Reuse existing conventions and shared contracts rather than creating competing patterns.
+
+## Feature workflow
+
+When the user requests `build feature from docs/XXX.md` or describes a new feature:
+
+1. **Inspect:** Read the requested document, related feature docs, repository structure, current implementation, shared contracts, tests, and relevant agent instructions. Use only relevant skills/MCP tools. Prefer local evidence before external research.
+2. **Clarify:** Identify consequential open questions: user journey, Web vs Mobile scope, API/data model, authorization, privacy, errors, billing, migration, and acceptance criteria. Offer a recommended option for each. Ask only about genuinely unresolved product decisions; handle routine implementation choices autonomously.
+3. **Document:** Update the feature spec with the chosen decisions, assumptions, explicit exclusions, acceptance criteria, and test plan **before** implementation. Never silently expand scope.
+4. **Implement:** Make the smallest coherent end-to-end change. Follow existing layering and naming. Keep UI, API, validation, persistence, and shared types aligned.
+5. **Verify:** Run the relevant typecheck, lint, unit/integration tests, and build. Test real flows and negative cases. Report exactly what passed, failed, or was blocked.
+6. **Deliver:** Summarize changed files, behavior, migrations/configuration, remaining risks, and commands/results. Do not claim deployment or merge unless it happened.
+
+Do not repeatedly inspect the same files or launch extra agents unless parallelism materially helps. Keep context and token usage focused.
+
+## Engineering rules
+
+- TypeScript: prefer strict types; avoid `any` and unsafe assertions without justification.
+- Validate untrusted input at API boundaries (reuse existing schema tooling, e.g. Zod if present).
+- Keep business rules server-side where they affect authorization, pricing, persistence, or integrity.
+- Require authentication and ownership checks for user data; never trust client-supplied user IDs.
+- Use parameterized D1 queries and migrations; never mutate production schema without a reviewed migration.
+- Handle loading, empty, failure, retry, and offline states honestly; never fake success.
+- Keep credentials and tokens server-side. Do not commit `.dev.vars`, `.env` secrets, or log sensitive health data.
+- `EXPO_PUBLIC_*` is public client configuration, never a place for secrets.
+- Minimize collection and retention of food images, health measurements, camera data, and AI provider payloads. Verify actual processing before privacy claims.
+- Preserve accessibility, mobile usability, and consistent design patterns.
+- Do not modify unrelated files, replace architecture, or introduce dependencies without a clear need.
+
+## Authentication and legal acceptance
+
+- Registration acceptance belongs in **Sign Up**, not every Login.
+- Terms checkbox starts unchecked; record the accepted Terms version, Privacy Policy version acknowledged, server timestamp, user ID, and source after successful registration/OTP verification.
+- Persist evidence in D1; make the write idempotent and ensure failed persistence is not reported as success.
+- If current Terms require re-acceptance, use a dedicated flow.
+- Do not equate Terms acceptance with blanket consent for sensitive personal data processing.
+- Legal pages with unresolved operator, jurisdiction, publication date, or contact details must retain placeholders and a visible `Draft - Not for Publication` notice. Do not invent legal identities or addresses.
+- Support: until a real mailbox/backend is verified, do not display a functioning send action or fake ticket confirmation. Prefer a configurable contact CTA; disable it when no verified destination exists.
+
+## GitHub Flow
+
+- Create a focused feature branch from an appropriate up-to-date base.
+- Protect unrelated uncommitted work; inspect `git status` before edits.
+- Make scoped commits, run checks, open a PR, and respect CI and branch protection.
+- Fix failing checks rather than bypassing protections. Merge only when authorized and all required conditions are met.
+- Never force-push, delete work, rotate secrets, run production migrations, or deploy without appropriate authorization.
+
+## Verification commands (confirm scripts exist)
+
+```bash
+pnpm install
+pnpm lint
+pnpm check-types
+pnpm build
+pnpm --filter api exec vitest run
+```
+
+For API-specific checks, inspect `apps/api/package.json` for `typecheck`/`test` scripts. For mobile, inspect `apps/mobile/package.json` and run its relevant checks. Do not claim these commands passed unless executed.
+
+## Deployment references (not permission to deploy)
+
+- Web: `https://aivo.website`
+- API: `https://api.aivo.website`
+- API docs: `https://api.aivo.website/docs`
+- D1 database: `aivo-db`
+- Existing migration names in the supplied setup guide: `0001_better_auth.sql`, `0002_terms_acceptance.sql`.
+- Web auth routing may require `/api/*` proxy/rewrite to API Worker; inspect the current configuration rather than assuming it works.
+
+## Definition of done
+
+A feature is done only when its agreed acceptance criteria are implemented, no fake behavior remains, required migrations/configuration are documented, and relevant checks have passed or any blockers are explicitly reported.

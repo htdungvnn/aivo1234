@@ -305,7 +305,8 @@ Contracting entity: [LEGAL ENTITY AND ADDRESS]
 - [ ] Verify actual payment provider, auto-renewal disclosures, cancellation, and refunds.
 - [ ] Implement real Support and privacy request workflows.
 - [ ] Add contextual AI, workout, and nutrition notices.
-- [ ] Record Terms acceptance and publish versioned legal documents.
+- [x] Record versioned Terms acceptance evidence in D1 (Web OTP login; migration `0002_terms_acceptance.sql` applied to `aivo-db`).
+- [ ] Publish versioned legal documents after counsel review.
 - [ ] Have qualified counsel review the final language for each launch market.
 
 ## Regulatory review pointers

@@ -1,3 +1,4 @@
+import { useI18n } from '@/lib/i18n';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,6 +20,7 @@ type Step = 'email' | 'otp';
 type Status = { kind: 'idle' | 'loading' | 'error'; message?: string };
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => void }) {
+  const { t } = useI18n();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -34,7 +36,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
   const handleSendOtp = useCallback(async () => {
     const normalized = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
-      setStatus({ kind: 'error', message: 'Please enter a valid email address.' });
+      setStatus({ kind: 'error', message: t('login.invalidEmail') });
       return;
     }
     setStatus({ kind: 'loading' });
@@ -46,13 +48,13 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
       setResendCooldown(60);
       setStatus({ kind: 'idle' });
     } catch (error) {
-      setStatus({ kind: 'error', message: error instanceof Error ? error.message : 'Unable to send code.' });
+      setStatus({ kind: 'error', message: error instanceof Error ? error.message : t('mobile.unableToSendCode') });
     }
   }, [email]);
 
   const handleVerify = useCallback(async () => {
     if (!/^\d{6}$/.test(otp)) {
-      setStatus({ kind: 'error', message: 'Enter the 6-digit code from your email.' });
+      setStatus({ kind: 'error', message: t('login.enterSixDigitCode') });
       return;
     }
     setStatus({ kind: 'loading' });
@@ -61,7 +63,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
       setStatus({ kind: 'idle' });
       onSignedIn(user);
     } catch (error) {
-      setStatus({ kind: 'error', message: error instanceof Error ? error.message : 'Invalid or expired code.' });
+      setStatus({ kind: 'error', message: error instanceof Error ? error.message : t('login.invalidOtp') });
     }
   }, [email, otp, onSignedIn]);
 
@@ -70,7 +72,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
     try {
       await signInWithSocial(provider);
     } catch (error) {
-      setStatus({ kind: 'error', message: error instanceof Error ? error.message : 'Sign-in unavailable.' });
+      setStatus({ kind: 'error', message: error instanceof Error ? error.message : t('mobile.signInUnavailable') });
     } finally {
       setStatus((current) => (current.kind === 'loading' ? { kind: 'idle' } : current));
     }
@@ -91,31 +93,31 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
 
         {step === 'email' ? (
           <>
-            <Text style={styles.title}>Welcome back</Text>
-            <Text style={styles.subtitle}>Sign in to your AIVO Health Intelligence account.</Text>
+            <Text style={styles.title}>{t('login.welcomeBack')}</Text>
+            <Text style={styles.subtitle}>{t('login.subtitle')}</Text>
 
             <Pressable
               style={styles.socialButton}
               disabled={status.kind === 'loading'}
               onPress={() => void handleSocial('google')}
             >
-              <Text style={styles.socialText}>G  Continue with Google</Text>
+              <Text style={styles.socialText}>G  {t('login.continueGoogle')}</Text>
             </Pressable>
             <Pressable
               style={styles.socialButton}
               disabled={status.kind === 'loading'}
               onPress={() => void handleSocial('facebook')}
             >
-              <Text style={styles.socialText}>f  Continue with Facebook</Text>
+              <Text style={styles.socialText}>f  {t('login.continueFacebook')}</Text>
             </Pressable>
 
             <View style={styles.divider}>
               <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>OR</Text>
+              <Text style={styles.dividerText}>{t('common.or')}</Text>
               <View style={styles.dividerLine} />
             </View>
 
-            <Text style={styles.label}>Email address</Text>
+            <Text style={styles.label}>{t('login.emailAddress')}</Text>
             <TextInput
               style={styles.input}
               value={email}
@@ -126,7 +128,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
               autoCorrect={false}
               keyboardType="email-address"
               textContentType="emailAddress"
-              accessibilityLabel="Email address"
+              accessibilityLabel={t('login.emailAddress')}
             />
             <Pressable
               style={[styles.primaryButton, status.kind === 'loading' && styles.disabledButton]}
@@ -136,16 +138,16 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
               {status.kind === 'loading' ? (
                 <ActivityIndicator color="#572000" />
               ) : (
-                <Text style={styles.primaryButtonText}>Send OTP</Text>
+                <Text style={styles.primaryButtonText}>{t('login.sendOtp')}</Text>
               )}
             </Pressable>
           </>
         ) : (
           <>
-            <Text style={styles.title}>Check your email</Text>
-            <Text style={styles.subtitle}>Enter the one-time passcode sent to {email}.</Text>
+            <Text style={styles.title}>{t('login.checkYourEmail')}</Text>
+            <Text style={styles.subtitle}>{t('login.otpEnteredFor', { email: '' })}<Text style={styles.subtitleEmail}>{email}</Text>.</Text>
 
-            <Text style={styles.label}>Verification code</Text>
+            <Text style={styles.label}>{t('login.verificationCode')}</Text>
             <TextInput
               style={[styles.input, styles.otpInput]}
               value={otp}
@@ -155,7 +157,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               maxLength={6}
-              accessibilityLabel="Verification code"
+              accessibilityLabel={t('login.verificationCode')}
             />
             <Pressable
               style={[styles.primaryButton, (status.kind === 'loading' || otp.length !== 6) && styles.disabledButton]}
@@ -165,20 +167,20 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
               {status.kind === 'loading' ? (
                 <ActivityIndicator color="#572000" />
               ) : (
-                <Text style={styles.primaryButtonText}>Verify &amp; Sign in</Text>
+                <Text style={styles.primaryButtonText}>{t('login.verifyAndSignIn')}</Text>
               )}
             </Pressable>
 
             <View style={styles.secondaryActions}>
               <Pressable onPress={() => { setStep('email'); setStatus({ kind: 'idle' }); }}>
-                <Text style={styles.secondaryText}>Use another email</Text>
+                <Text style={styles.secondaryText}>{t('login.useAnotherEmail')}</Text>
               </Pressable>
               <Pressable
                 disabled={resendCooldown > 0 || status.kind === 'loading'}
                 onPress={() => void handleSendOtp()}
               >
                 <Text style={[styles.secondaryText, styles.resendText, resendCooldown > 0 && styles.disabledButton]}>
-                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
+                  {resendCooldown > 0 ? t('login.resendIn', { seconds: resendCooldown }) : t('login.resendOtp')}
                 </Text>
               </Pressable>
             </View>
@@ -192,7 +194,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: PublicUser) => v
         )}
 
         <Text style={styles.legal}>
-          By continuing, you agree to AIVO&apos;s Terms of Service and Privacy Policy.
+          {t('mobile.legal')}
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -214,6 +216,7 @@ const styles = StyleSheet.create({
     color: AivoColors.onSurface,
     marginBottom: 8,
   },
+  subtitleEmail: { fontWeight: '600', color: AivoColors.primary },
   subtitle: { fontSize: 15, lineHeight: 22, color: AivoColors.onSurfaceVariant, marginBottom: 28 },
   socialButton: {
     borderWidth: 1,

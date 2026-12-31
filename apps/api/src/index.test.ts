@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { TERMS_VERSION } from '@aivo/contracts';
+import { TERMS_ACCEPTANCE_EVIDENCE, TERMS_VERSION } from '@aivo/contracts';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -336,7 +336,7 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
     const first = await request('/api/v1/auth/terms-acceptance', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...bearerHeaders(token) },
-      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'web-login-checkbox' }),
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: TERMS_ACCEPTANCE_EVIDENCE }),
     });
     expect(first.status).toBe(200);
     const firstBody = (await first.json()) as { acceptance: { userId: string; termsVersion: string; acceptedAt: string } };
@@ -347,7 +347,7 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
     const second = await request('/api/v1/auth/terms-acceptance', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...bearerHeaders(token) },
-      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'web-login-checkbox' }),
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: TERMS_ACCEPTANCE_EVIDENCE }),
     });
     expect(second.status).toBe(200);
     const rows = await db.prepare('SELECT * FROM "termsAcceptance"').all();
@@ -365,7 +365,7 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
     const recordA = await request('/api/v1/auth/terms-acceptance', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...bearerHeaders(a.token) },
-      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'web-login-checkbox' }),
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: TERMS_ACCEPTANCE_EVIDENCE }),
     });
     expect(recordA.status).toBe(200);
     const bodyA = (await recordA.json()) as { acceptance: { userId: string } };
@@ -374,27 +374,27 @@ describe('auth API integration (Cloudflare workerd + D1)', () => {
     const recordB = await request('/api/v1/auth/terms-acceptance', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...bearerHeaders(b.token) },
-      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'different-evidence' }),
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: TERMS_ACCEPTANCE_EVIDENCE }),
     });
     expect(recordB.status).toBe(200);
     const bodyB = (await recordB.json()) as { acceptance: { userId: string; evidence: string } };
     expect(bodyB.acceptance.userId).toBe(b.user.id);
-    expect(bodyB.acceptance.evidence).toBe('different-evidence');
+    expect(bodyB.acceptance.evidence).toBe(TERMS_ACCEPTANCE_EVIDENCE);
 
     const rows = (await db.prepare('SELECT * FROM "termsAcceptance"').all()).results as Array<{
       userId: string;
       evidence: string;
     }>;
     expect(rows).toHaveLength(2);
-    expect(rows.find((row) => row.userId === a.user.id)?.evidence).toBe('web-login-checkbox');
-    expect(rows.find((row) => row.userId === b.user.id)?.evidence).toBe('different-evidence');
+    expect(rows.find((row) => row.userId === a.user.id)?.evidence).toBe(TERMS_ACCEPTANCE_EVIDENCE);
+    expect(rows.find((row) => row.userId === b.user.id)?.evidence).toBe(TERMS_ACCEPTANCE_EVIDENCE);
   });
 
   it('rejects invalid or unauthenticated terms acceptance requests', async () => {
     const noAuth = await request('/api/v1/auth/terms-acceptance', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: 'web-login-checkbox' }),
+      body: JSON.stringify({ termsVersion: TERMS_VERSION, evidence: TERMS_ACCEPTANCE_EVIDENCE }),
     });
     expect(noAuth.status).toBe(401);
 

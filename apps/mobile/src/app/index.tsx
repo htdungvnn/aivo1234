@@ -1,3 +1,4 @@
+import { useI18n } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AuthScreen, restoreMobileSession } from '@/components/auth-screen';
@@ -7,6 +8,7 @@ import { signOut } from '@/lib/auth';
 
 export default function HomeScreen() {
   const { user, setUser } = useMobileSession();
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -47,10 +49,10 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.centered}>
-      <Text style={styles.title}>Signed in to AIVO</Text>
+      <Text style={styles.title}>{t('mobile.signedInToAivo')}</Text>
       <Text style={styles.email}>{user.email}</Text>
       <Pressable style={styles.signOutButton} onPress={() => void handleSignOut()}>
-        <Text style={styles.signOutText}>Sign out</Text>
+        <Text style={styles.signOutText}>{t('mobile.signOut')}</Text>
       </Pressable>
     </View>
   );
