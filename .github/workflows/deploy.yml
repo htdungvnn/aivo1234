@@ -161,4 +161,5 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm --filter web exec cf deploy --prebuilt
+          VITE_API_URL: https://api.aivo.website
+        run: pnpm --filter web build && pnpm --filter web exec cf deploy --prebuilt

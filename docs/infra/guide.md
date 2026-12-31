@@ -75,7 +75,7 @@ Cloudflare Vite plugin tự đọc `apps/api/.env.local`; web proxy `/api` tới
 ### 3.3. Mobile & Web
 
 - Mobile (`apps/mobile/src/lib/auth.ts`): mặc định gọi auth qua `https://api.aivo.website` (`${EXPO_PUBLIC_API_URL}/api`). Để dùng API local khi chạy `pnpm dev`, đặt `EXPO_PUBLIC_API_URL=http://localhost:8787` (simulator) hoặc IP LAN của máy (thiết bị thật) trong `apps/mobile/.env`, rồi restart Expo.
-- Web (`apps/web/src/lib/auth.ts`): auth client cùng origin `/api/auth`, Vite proxy tới API trong dev. Khi deploy lên `aivo.website`, frontend gọi `https://aivo.website/api/auth/*` — cần route/rewrite `/api/*` tới `api` Worker nếu dùng auth trên web (hiện tại chưa cấu hình route này).
+- Web (`apps/web/src/lib/auth.ts`): dev gọi cùng origin `/api/auth` qua Vite proxy tới API local; production build nhúng `VITE_API_URL=https://api.aivo.website` (CD tự set khi build web) để gọi trực tiếp `api` Worker với CORS cho phép `https://aivo.website`. Không dùng `https://aivo.website/api/*` (web Worker chỉ phục vụ static assets, trả 405 cho non-GET).
 
 ## 4. D1 database & migrations
 
