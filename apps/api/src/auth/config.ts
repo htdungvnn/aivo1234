@@ -18,18 +18,32 @@ export interface AuthRuntimeConfig {
   now?: () => Date;
 }
 
+export const MOBILE_APP_SCHEME = 'aivo';
+export const DEV_EXPO_ORIGIN = 'exp://localhost:8081';
+export const MOBILE_ORIGIN = `${MOBILE_APP_SCHEME}://`;
+
 export function createAuthConfig(env: ApiEnv, defaultBaseURL?: string): AuthRuntimeConfig {
   const origins = (env.ALLOWED_ORIGINS ?? '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  // Vite's dev server binds 127.0.0.1 while ALLOWED_ORIGINS commonly lists localhost.
+  // Trust both spellings of local dev origins so OAuth callbackURL validation succeeds.
+  const localLoopbackOrigins = origins
+    .filter((origin) => /^https?:\/\/localhost(:\d+)?$/i.test(origin))
+    .map((origin) => origin.replace(/localhost/i, '127.0.0.1'));
+  // The native app uses a custom deep-link scheme and Expo Go uses exp://localhost:8081.
+  // Both must be trusted by Better Auth for OAuth callbackURL validation and CORS.
+  const mobileOrigins = [MOBILE_ORIGIN, DEV_EXPO_ORIGIN];
+  const allowedOrigins = [...new Set([...origins, ...localLoopbackOrigins, ...mobileOrigins])];
+
   return {
     database: env.DB,
     email: env.EMAIL,
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL ?? defaultBaseURL,
-    allowedOrigins: origins,
+    allowedOrigins,
     emailFrom: env.EMAIL_FROM ?? 'noreply@aivo.website',
     google:
       env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET

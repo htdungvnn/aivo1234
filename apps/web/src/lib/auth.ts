@@ -17,8 +17,20 @@ import {
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '';
 const apiUrl = (path: string) => `${API_BASE_URL}${path}`;
 
+// Web static assets Worker does not handle /api/* (returns 404/405). If VITE_API_URL
+// points at the web origin, route auth/API calls to the corresponding API origin.
+function normalizeApiBaseURL(raw: string): string {
+  const trimmed = raw.replace(/\/+$/, '');
+  if (trimmed === 'https://aivo.website' || trimmed === 'http://aivo.website') {
+    return trimmed.replace('://aivo.website', '://api.aivo.website');
+  }
+  return trimmed;
+}
+
+const normalizedApiBaseURL = normalizeApiBaseURL(API_BASE_URL);
+
 export const authClient = createAuthClient({
-  baseURL: API_BASE_URL ? `${API_BASE_URL}/api/auth` : undefined,
+  baseURL: normalizedApiBaseURL ? `${normalizedApiBaseURL}/api/auth` : undefined,
   plugins: [emailOTPClient()],
 });
 

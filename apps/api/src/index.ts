@@ -37,6 +37,13 @@ export function createApp(env: ApiEnv, defaultBaseURL?: string) {
     if (typeof connectingIp === 'string' && connectingIp) {
       headers.set('cf-connecting-ip', connectingIp);
       headers.set('x-forwarded-for', connectingIp);
+    } else {
+      // Local dev (Miniflare) may omit cf.connectingIp; use loopback so Better Auth
+      // rate limiting can resolve a client IP without falling back to a shared bucket.
+      const hostname = new URL(c.req.raw.url).hostname;
+      if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') {
+        headers.set('x-forwarded-for', '127.0.0.1');
+      }
     }
     c.req.raw = new Request(c.req.raw, { headers });
     await next();

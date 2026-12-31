@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.aivo.app",
+      "bundleIdentifier": "htdung.aivo.com",
       "appleTeamId": "84SADB7JRL"
     },
     "android": {
