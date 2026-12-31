@@ -55,7 +55,7 @@ export function MobileHeader({ title, dateLabel }: MobileHeaderProps) {
         accessibilityLabel={t('common.notifications')}
         style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}
       >
-        <ThemedText style={styles.bell}>notifications</ThemedText>
+        <ThemedText style={styles.bell}>{'\ue7f4'}</ThemedText>
         <View style={styles.notificationDot} />
       </Pressable>
       </View>

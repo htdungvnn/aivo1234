@@ -7,11 +7,11 @@ import { AivoColors } from '@/constants/aivo-colors';
 import { ThemedText } from '@/components/themed-text';
 
 const tabKeys = [
-  { key: 'home', href: '/', labelKey: 'mobile.home', icon: 'home', filled: true },
-  { key: 'daily-plan', href: '/explore', labelKey: 'mobile.dailyPlan', icon: 'calendar_today' },
-  { key: 'ai-coach', href: '/explore', labelKey: 'mobile.aiCoach', icon: 'auto_awesome' },
-  { key: 'meal-plan', href: '/explore', labelKey: 'mobile.mealPlan', icon: 'restaurant_menu' },
-  { key: 'settings', href: '/explore', labelKey: 'mobile.settings', icon: 'settings' },
+  { key: 'home', href: '/', labelKey: 'mobile.home', glyph: '\ue88a', filled: true },
+  { key: 'daily-plan', href: '/explore', labelKey: 'mobile.dailyPlan', glyph: '\ue935' },
+  { key: 'ai-coach', href: '/explore', labelKey: 'mobile.aiCoach', glyph: '\ue65f' },
+  { key: 'meal-plan', href: '/explore', labelKey: 'mobile.mealPlan', glyph: '\ue561' },
+  { key: 'settings', href: '/explore', labelKey: 'mobile.settings', glyph: '\ue8b8' },
 ] as const;
 
 function labelKeyForPath(pathname: string): 'mobile.explore' | 'mobile.home' {
@@ -46,7 +46,7 @@ export function MobileNavbar() {
                   isActive ? styles.iconActive : styles.iconInactive,
                 ]}
               >
-                {tab.icon}
+                {tab.glyph}
               </ThemedText>
               <ThemedText
                 style={[styles.label, isActive ? styles.labelActive : styles.labelInactive]}
@@ -85,7 +85,8 @@ const styles = StyleSheet.create({
   },
   icon: {
     fontFamily: 'Material Symbols Outlined',
-    fontSize: 18,
+    fontSize: 22,
+    lineHeight: 26,
   },
   iconActive: {
     color: AivoColors.onPrimaryContainer,
